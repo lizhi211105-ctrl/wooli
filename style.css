@@ -839,3 +839,5 @@ body.dark-mode{color-scheme:dark;--accent:#D4AC8C}
 
 /* All floating operation messages are disabled. */
 #toast{display:none!important}
+
+.label-subtools{display:flex;align-items:center;padding:6px 12px;background:var(--bg);border-bottom:1px solid var(--border);flex-shrink:0}.label-new-btn{padding:7px 14px;min-height:34px;border:1px solid var(--border);border-radius:18px;background:var(--primary-light);color:var(--primary-dark);font-size:14px;font-weight:600}.canvas-wrapper{border:0;border-radius:0;box-shadow:none}

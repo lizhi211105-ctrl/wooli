@@ -767,7 +767,6 @@
   let eEditDimIsNew = false;   // true = 新建未确认, false = 编辑已有
   let eDrawingNew = false;     // 正在绘制新标注（手指未松开）
   let eActiveLabel = null;
-  let eCurrentLabel = null;
   let eActiveShape = null;
   let eActiveOverlay = null;   // 选中的插入图片
   // 拖拽
@@ -798,7 +797,7 @@
     eEditDim = null; eEditDimIsNew = false; eDrawingNew = false;
     eActiveLabel = null; eActiveShape = null; eActiveOverlay = null;
     eDragMode = null; eDragData = null;
-    eCurrentStroke = null; eCurrentShape = null;eCurrentLabel=null;
+    eCurrentStroke = null; eCurrentShape = null;
     // 重置撤销/恢复历史
     editorHistory = []; editorHistoryIdx = -1; isRestoring = false;
     // 重置工具为尺寸标注
@@ -807,6 +806,7 @@
     const dimBtn = $('.tool-icon[data-tool="dim"]');
     if (dimBtn) dimBtn.classList.add('active');
     $('#shape-subtools').classList.add('hidden');
+    $('#label-subtools').classList.add('hidden');
     showPage('page-editor');
     loadImageIntoEditor(eActiveImg.dataUrl);
     updateEditorTitle();
@@ -936,7 +936,6 @@
     if (eCurrentStroke) drawStroke(eCurrentStroke);
     // current shape being drawn
     if (eCurrentShape) drawShape(eCurrentShape, true, false);
-    if (eCurrentLabel&&eCurrentLabel.boxWidth>0&&eCurrentLabel.boxHeight>0) drawLabel(eCurrentLabel, false);
     eCtx.restore();
     } catch (err) { console.warn('renderEditor error', err); }
   }
@@ -1249,13 +1248,12 @@
     ctx.arc(px, py, br, 0, Math.PI * 2);
     ctx.fillStyle = '#fff';
     ctx.fill();
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 1.5 / scale;
-    ctx.stroke();
-    ctx.fillStyle = color;
-    ctx.font = `bold ${br * 1.2}px sans-serif`;
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('⧉', px, py + br * 0.05);
+    ctx.strokeStyle = '#7B3F23';
+    ctx.lineWidth = 1.4 / scale;ctx.stroke();
+    // 两张叠放纸张：使用绘制线条，避免白色主题或缺字字体把符号隐藏。
+    ctx.strokeRect(px-5/scale,py-5/scale,7/scale,9/scale);
+    ctx.fillStyle='#FFFFFF';ctx.fillRect(px-1/scale,py-2/scale,7/scale,9/scale);
+    ctx.strokeRect(px-1/scale,py-2/scale,7/scale,9/scale);
   }
 
   function hexToRgba(hex, alpha) {
@@ -1494,12 +1492,11 @@
     eActiveOverlay = null;
     eDragMode = null; eDragData = null;
     // 形状子工具栏
-    const shapeToolbar=$('#shape-subtools'),wasHidden=shapeToolbar.classList.contains('hidden');
-    shapeToolbar.classList.toggle('hidden', eTool !== 'shape');
-    if(wasHidden!==shapeToolbar.classList.contains('hidden'))requestAnimationFrame(fitEditorCanvas);
+    const shapeToolbar=$('#shape-subtools'),labelToolbar=$('#label-subtools');
+    const oldShapeHidden=shapeToolbar.classList.contains('hidden'),oldLabelHidden=labelToolbar.classList.contains('hidden');
+    shapeToolbar.classList.toggle('hidden',eTool!=='shape');labelToolbar.classList.toggle('hidden',eTool!=='comment');
+    if(oldShapeHidden!==shapeToolbar.classList.contains('hidden')||oldLabelHidden!==labelToolbar.classList.contains('hidden'))requestAnimationFrame(fitEditorCanvas);
     syncShapeFillControls();
-    eCurrentLabel=null;
-    if(eTool==='comment')toast('按住并拖出标签区域；轻点不会新建');
     // 形状工具：仅选中工具，图形需在画布上按住拖拽手绘（不自动生成默认图形）
     // 插入图片工具：点击时打开文件选择
     if (eTool === 'image') {
@@ -1656,7 +1653,7 @@
     if(l===eActiveLabel&&Math.hypot(lc.x-(l.x+m.w),lc.y-(l.y+m.h))<br)return 'resize';
     // 复制按钮（右上角）
     const dupX = l.x + m.w, dupY = l.y;
-    if (Math.hypot(lc.x - dupX, lc.y - dupY) < br) return 'duplicate';
+    if (l===eActiveLabel&&Math.hypot(lc.x - dupX, lc.y - dupY) < br) return 'duplicate';
     // 标签体
     if (lc.x >= l.x && lc.x <= l.x + m.w && lc.y >= l.y && lc.y <= l.y + m.h) return 'body';
     return null;
@@ -1686,7 +1683,7 @@
       cancelLongPress();
       // 清理进行中的手绘/形状（避免状态残留）
       eCurrentStroke = null;
-      eCurrentShape = null;eCurrentLabel=null;
+      eCurrentShape = null;
       eDragMode = null; eDrawingNew = false; eSinglePan = false;
       const pts = [...ePointers.values()];
       lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
@@ -1910,7 +1907,7 @@
     if(eActiveLabel&&getLabelControlAt(c,eActiveLabel)==='resize'){beginLabelResize(eActiveLabel,e);return;}
     const hit=hitTestLabel(c);
     if(hit){
-      eActiveLabel=hit;const ctrl=getLabelControlAt(c,hit);
+      const ctrl=getLabelControlAt(c,hit);eActiveLabel=hit;
       if(ctrl==='duplicate'){
         const dup=JSON.parse(JSON.stringify(hit));dup.id=uid();dup.x+=20/eScale;dup.y+=20/eScale;
         eActiveImg.labels.push(dup);eActiveLabel=dup;saveEditorChanges();updateEditorButtons();renderEditor();toast('已复制标签');return;
@@ -1918,25 +1915,24 @@
       eDragMode='label';eDragData={ox:c.x-hit.x,oy:c.y-hit.y};
       eCanvas.setPointerCapture(e.pointerId);renderEditor();return;
     }
-    // 空白处仅创建草稿；必须拖出有效区域，松手后才提交。
-    eActiveLabel=null;
-    eCurrentLabel={id:uid(),x:c.x,y:c.y,boxWidth:0,boxHeight:0,text:'标签',scale:1,rotation:0,
-      fontSize:DB.settings.labelFontSize||DB.settings.fontSize||7,boxBaseFontSize:DB.settings.labelFontSize||DB.settings.fontSize||7,
+    // 空白处只取消选中；只有上方按钮可以新建标签。
+    eActiveLabel=null;eDragMode=null;eDragData=null;updateEditorButtons();renderEditor();
+    if(eScale>fitScale*1.01){eSinglePan=true;panLastX=e.clientX;panLastY=e.clientY;}
+  }
+  function createLabelFromButton(){
+    if(!eImage||!eActiveImg)return;
+    finishCurrentDim();saveEditorChanges();
+    const cw=eCanvas.width/devicePixelRatio,ch=eCanvas.height/devicePixelRatio;
+    const rect=eCanvas.getBoundingClientRect();
+    const c=editorCoord(rect.left+cw/2,rect.top+ch/2),w=Math.min(120/eScale,eImage.width*.8),h=Math.min(42/eScale,eImage.height*.5);
+    const fs=DB.settings.labelFontSize||DB.settings.fontSize||7;
+    const label={id:uid(),x:Math.max(0,Math.min(eImage.width-w,c.x-w/2)),y:Math.max(0,Math.min(eImage.height-h,c.y-h/2)),
+      boxWidth:w,boxHeight:h,text:'标签',scale:1,rotation:0,fontSize:fs,boxBaseFontSize:fs,
       bgColor:DB.settings.labelBgColor,bgOpacity:DB.settings.labelBgOpacity,color:DB.settings.labelTextColor};
-    eDragMode='labelNew';eDragData={startX:c.x,startY:c.y};eCanvas.setPointerCapture(e.pointerId);
-    updateEditorButtons();renderEditor();
+    eActiveImg.labels=eActiveImg.labels||[];eActiveImg.labels.push(label);eActiveLabel=label;
+    eDragMode=null;eDragData=null;lastTapTime=0;updateEditorButtons();renderEditor();editLabelText(label,true);
   }
-  function updateNewLabel(c){
-    if(!eCurrentLabel||!eDragData)return;
-    eCurrentLabel.x=Math.min(c.x,eDragData.startX);eCurrentLabel.y=Math.min(c.y,eDragData.startY);
-    eCurrentLabel.boxWidth=Math.abs(c.x-eDragData.startX);eCurrentLabel.boxHeight=Math.abs(c.y-eDragData.startY);
-  }
-  function finishNewLabel(){
-    const label=eCurrentLabel;eCurrentLabel=null;
-    if(!label||label.boxWidth*eScale<12||label.boxHeight*eScale<8)return;
-    saveEditorChanges();eActiveImg.labels=eActiveImg.labels||[];eActiveImg.labels.push(label);eActiveLabel=label;
-    editLabelText(label,true);lastTapTime=0;
-  }
+  $('#label-new').onclick=createLabelFromButton;
   // ── 形状工具 ──
   function handleShapeDown(c, e) {
     // 1. 先检查选中形状的手柄
@@ -2149,7 +2145,6 @@
     if (!eDragMode) return;
     const c = editorCoord(e.clientX, e.clientY);
 
-    if(eDragMode==='labelNew'&&eCurrentLabel){updateNewLabel(c);renderEditor();return;}
     if(eDragMode==='labelResize'&&eDragData){
       const label=eDragData.label,p=labelLocalPoint(c,label,eDragData.metrics),size=label.scale||1;
       label.boxWidth=Math.max(12/eScale,p.x-label.x)/size;label.boxHeight=Math.max(8/eScale,p.y-label.y)/size;
@@ -2283,9 +2278,7 @@
       return;
     }
 
-    if(eDragMode==='labelNew'){
-      updateNewLabel(editorCoord(e.clientX,e.clientY));finishNewLabel();
-    }else if(eDragMode==='labelResize'){saveEditorChanges();
+    if(eDragMode==='labelResize'){saveEditorChanges();
     }else if (eDragMode === 'drawNew') {
       eDrawingNew = false;
       // 如果线条够长，自动弹出文字输入框让用户填写
@@ -2341,7 +2334,7 @@
     ePointers.clear();
     cancelLongPress();
     eDragMode = null; eDragData = null;
-    eCurrentStroke = null; eCurrentShape = null;eCurrentLabel=null;eCurrentLabel=null;
+    eCurrentStroke = null; eCurrentShape = null;
     ePinching = false; eSinglePan = false; eDrawingNew = false; lastPinchDist = 0;
     renderEditor();
   });
