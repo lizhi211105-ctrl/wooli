@@ -2297,7 +2297,7 @@
       if (isTap && eDragMode === 'body' && eEditDim && eDragData && eDragData.fromOutside) {
         finishCurrentDim(); // 轻点空白处 → 取消选中
       } else if (isTap && eDragMode === 'label' && eActiveLabel && eDragData && eDragData.fromOutside) {
-        // 旁侧轻触保留选中，便于下一次从空白处继续拖动。
+        eActiveLabel=null; // 轻点旁侧完成；真正拖动则走下方保存分支。
       } else {
         saveEditorChanges();
       }
