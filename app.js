@@ -1700,8 +1700,7 @@
     const dpos = Math.hypot(e.clientX - lastTapPos.x, e.clientY - lastTapPos.y);
     lastTapTime = now; lastTapPos = { x: e.clientX, y: e.clientY };
     if (eTool !== 'eraser' && dtap < 350 && dpos < 30) {
-      handleDoubleTap(c);
-      return;
+      if(handleDoubleTap(c))return;
     }
 
     // 按工具分发
@@ -2076,6 +2075,7 @@
 
   // ── pointermove ──
   eCanvas.addEventListener('pointermove', e => {
+    if(!ePointers.has(e.pointerId))return;
     ePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
     // ── 双指缩放（缩放原点 = 双指中点）──
@@ -2297,7 +2297,7 @@
       if (isTap && eDragMode === 'body' && eEditDim && eDragData && eDragData.fromOutside) {
         finishCurrentDim(); // 轻点空白处 → 取消选中
       } else if (isTap && eDragMode === 'label' && eActiveLabel && eDragData && eDragData.fromOutside) {
-        eActiveLabel = null; // 轻点空白处 → 取消选中
+        // 旁侧轻触保留选中，便于下一次从空白处继续拖动。
       } else {
         saveEditorChanges();
       }
@@ -2359,7 +2359,7 @@
           eEditDim = d; eEditDimIsNew = false;
           updateEditorButtons(); renderEditor();
           editDimText(d);
-          return;
+          return true;
         }
       }
     }
@@ -2367,18 +2367,19 @@
     if (eEditDim) {
       const mx = (eEditDim.x1 + eEditDim.x2) / 2, my = (eEditDim.y1 + eEditDim.y2) / 2;
       if (Math.hypot(c.x - mx, c.y - my) < 30 / eScale) {
-        editDimText(eEditDim); return;
+        editDimText(eEditDim); return true;
       }
     }
     // 标签（仅标签工具下可双击编辑）
     const lHit = hitTestLabel(c);
-    if (lHit && eTool === 'comment') { eActiveLabel = lHit; editLabelText(lHit); return; }
+    if (lHit && eTool === 'comment') { eActiveLabel = lHit; editLabelText(lHit); return true; }
     // 形状（仅形状工具下可双击编辑）
     const sHit = hitTestShape(c);
-    if (sHit && eTool === 'shape') { eActiveShape = sHit; editShapeStyle(sHit); return; }
+    if (sHit && eTool === 'shape') { eActiveShape = sHit; editShapeStyle(sHit); return true; }
     // 插入图片（仅插入图片工具下可双击编辑）
     const ovHit = hitTestOverlay(c);
-    if (ovHit && eTool === 'image') { eActiveOverlay = ovHit; editOverlay(ovHit); return; }
+    if (ovHit && eTool === 'image') { eActiveOverlay = ovHit; editOverlay(ovHit); return true; }
+    return false;
   }
 
   function editShapeStyle(sp) {
