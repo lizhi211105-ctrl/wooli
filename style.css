@@ -836,3 +836,6 @@ body.dark-mode{color-scheme:dark;--accent:#D4AC8C}
 .modal-body{overflow-x:hidden}.modal-body .range-wrap{max-width:100%}
 
 .page-action-options{display:grid;gap:12px}.page-action-option{width:100%;padding:16px;text-align:left;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface-2);color:var(--primary-dark)}.page-action-option strong{display:block;font-size:16px;line-height:1.5}.page-action-option small{display:block;margin-top:6px;font-size:13px;line-height:1.6;color:var(--text-2)}.page-action-option.danger strong{color:var(--danger)}.page-action-option:active{background:var(--primary-light)}
+
+/* All floating operation messages are disabled. */
+#toast{display:none!important}

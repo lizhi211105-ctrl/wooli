@@ -72,10 +72,8 @@
       keys && Object.keys(keys).forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
     } catch (e) {}
   }
-  function toast(msg, ms) {
-    const el = $('#toast'); el.textContent = msg; el.classList.remove('hidden');
-    clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.add('hidden'), ms || 1600);
-  }
+  // 操作结果通过界面状态体现，不显示浮动提醒。
+  function toast() {}
   function fmtDate(d) { return new Date(d).toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' }); }
 
   // 语音服务由浏览器提供；不支持或拒绝时提供系统键盘听写入口。
@@ -258,6 +256,8 @@
 
   // ─── 弹窗 ───
   function modal(title, body, footer) {
+    $('#modal-close').onclick=closeModal;
+    $('#modal .modal-mask').onclick=closeModal;
     $('#modal-title').textContent = title;
     $('#modal-body').innerHTML = body || '';
     $('#modal-footer').innerHTML = footer || '';
@@ -767,6 +767,7 @@
   let eEditDimIsNew = false;   // true = 新建未确认, false = 编辑已有
   let eDrawingNew = false;     // 正在绘制新标注（手指未松开）
   let eActiveLabel = null;
+  let eCurrentLabel = null;
   let eActiveShape = null;
   let eActiveOverlay = null;   // 选中的插入图片
   // 拖拽
@@ -797,7 +798,7 @@
     eEditDim = null; eEditDimIsNew = false; eDrawingNew = false;
     eActiveLabel = null; eActiveShape = null; eActiveOverlay = null;
     eDragMode = null; eDragData = null;
-    eCurrentStroke = null; eCurrentShape = null;
+    eCurrentStroke = null; eCurrentShape = null;eCurrentLabel=null;
     // 重置撤销/恢复历史
     editorHistory = []; editorHistoryIdx = -1; isRestoring = false;
     // 重置工具为尺寸标注
@@ -935,6 +936,7 @@
     if (eCurrentStroke) drawStroke(eCurrentStroke);
     // current shape being drawn
     if (eCurrentShape) drawShape(eCurrentShape, true, false);
+    if (eCurrentLabel&&eCurrentLabel.boxWidth>0&&eCurrentLabel.boxHeight>0) drawLabel(eCurrentLabel, false);
     eCtx.restore();
     } catch (err) { console.warn('renderEditor error', err); }
   }
@@ -1159,8 +1161,24 @@
     ctx.restore();
   }
 
+  function getBoxLabelMetrics(l,ctx){
+    const size=l.scale||1,w=l.boxWidth*size,h=l.boxHeight*size;
+    const padX=Math.min(w*.12,h*.12),padY=h*.12;
+    let fs=h*(l.boxFontRatio||.45)*(l.fontSize/(l.boxBaseFontSize||l.fontSize)||1),lines=[];
+    ctx.save();
+    for(let attempt=0;attempt<30;attempt++){
+      ctx.font=`bold ${fs}px ${editorFontStack()}`;lines=[];
+      for(const paragraph of String(l.text||'标签').split('\n')){
+        let row='';for(const char of paragraph){if(row&&ctx.measureText(row+char).width>w-padX*2){lines.push(row);row=char;}else row+=char;}lines.push(row);
+      }
+      if(lines.length*fs*1.35<=h-padY*2&&lines.every(t=>ctx.measureText(t).width<=w-padX*2))break;
+      fs*=.85;
+    }
+    ctx.restore();return {fs,lines,lineHeight:fs*1.35,w,h,padX,padY};
+  }
   function getLabelMetrics(l, ctx, scale) {
     const st = DB.settings;
+    if(l.boxWidth>0&&l.boxHeight>0)return getBoxLabelMetrics(l,ctx);
     const fs = ((l.fontSize || st.fontSize) / scale) * (l.scale || 1);
     ctx.save();
     ctx.font = `bold ${fs}px ${editorFontStack()}`;
@@ -1220,7 +1238,11 @@
     roundRect(ctx, l.x - 4 / scale, l.y - 4 / scale, m.w + 8 / scale, m.h + 8 / scale, 10 / scale);
     ctx.stroke();
     ctx.setLineDash([]);
-    // 只显示复制按钮（右上角）
+    // 右下角拖拽手柄；右上角保留复制。
+    const sizeHandle=7/scale;
+    ctx.beginPath();ctx.arc(l.x+m.w,l.y+m.h,sizeHandle,0,Math.PI*2);
+    ctx.fillStyle='#fff';ctx.fill();ctx.stroke();
+    // 复制按钮（右上角）
     const br = 11 / scale;
     const px = l.x + m.w, py = l.y;
     ctx.beginPath();
@@ -1462,7 +1484,6 @@
   // ─── 工具切换 ───
   $$('.tool-icon').forEach(b => b.onclick = () => {
     if (b.id === 'editor-delete-page') return; // 删除当前页按钮单独处理
-    const isSameTool = b.dataset.tool === eTool;
     $$('.tool-icon').forEach(x => x.classList.remove('active'));
     b.classList.add('active');
     eTool = b.dataset.tool;
@@ -1477,10 +1498,8 @@
     shapeToolbar.classList.toggle('hidden', eTool !== 'shape');
     if(wasHidden!==shapeToolbar.classList.contains('hidden'))requestAnimationFrame(fitEditorCanvas);
     syncShapeFillControls();
-    // 标签工具：第一次点击仅进入编辑模式，再次点击按钮才新建一个标签
-    if (eTool === 'comment' && isSameTool) {
-      createNewLabelAtCenter();
-    }
+    eCurrentLabel=null;
+    if(eTool==='comment')toast('按住并拖出标签区域；轻点不会新建');
     // 形状工具：仅选中工具，图形需在画布上按住拖拽手绘（不自动生成默认图形）
     // 插入图片工具：点击时打开文件选择
     if (eTool === 'image') {
@@ -1490,26 +1509,6 @@
     updateHint();
     renderEditor();
   });
-
-  function createNewLabelAtCenter() {
-    if (!eImage || !eActiveImg) return;
-    const cw = eCanvas.width / devicePixelRatio, ch = eCanvas.height / devicePixelRatio;
-    const c = editorCoord(cw / 2, ch / 2);
-    const nl = {
-      id: uid(), x: c.x - 40, y: c.y - 20, text: '标签',
-      fontSize: DB.settings.labelFontSize || DB.settings.fontSize || 7,
-      bgColor: DB.settings.labelBgColor,
-      bgOpacity: DB.settings.labelBgOpacity,
-      color: DB.settings.labelTextColor,
-      scale: DB.settings.labelScale || 1,
-      rotation: 0
-    };
-    eActiveImg.labels.push(nl);
-    eActiveLabel = nl;
-    saveEditorChanges();
-    renderEditor();
-    editLabelText(nl);
-  }
 
   function createNewShapeAtCenter() {
     if (!eImage || !eActiveImg) return;
@@ -1654,7 +1653,8 @@
     const m = getLabelMetrics(l, eCtx, eScale);
     const lc = labelLocalPoint(c, l, m);
     const br = 16 / eScale;
-    // 只检测复制按钮（右上角）
+    if(l===eActiveLabel&&Math.hypot(lc.x-(l.x+m.w),lc.y-(l.y+m.h))<br)return 'resize';
+    // 复制按钮（右上角）
     const dupX = l.x + m.w, dupY = l.y;
     if (Math.hypot(lc.x - dupX, lc.y - dupY) < br) return 'duplicate';
     // 标签体
@@ -1686,7 +1686,7 @@
       cancelLongPress();
       // 清理进行中的手绘/形状（避免状态残留）
       eCurrentStroke = null;
-      eCurrentShape = null;
+      eCurrentShape = null;eCurrentLabel=null;
       eDragMode = null; eDrawingNew = false; eSinglePan = false;
       const pts = [...ePointers.values()];
       lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
@@ -1901,45 +1901,42 @@
   }
 
   // ── 注释工具 ──
-  function handleCommentDown(c, e) {
-    const lHit = hitTestLabel(c);
-    if (lHit) {
-      eActiveLabel = lHit;
-      const ctrl = getLabelControlAt(c, lHit);
-      if (ctrl === 'duplicate') {
-        const dup = JSON.parse(JSON.stringify(lHit));
-        dup.id = uid(); dup.x += 20 / eScale; dup.y += 20 / eScale;
-        eActiveImg.labels.push(dup);
-        eActiveLabel = dup;
-        saveEditorChanges(); updateEditorButtons(); renderEditor();
-        toast('已复制标签');
-        return;
-      }
-      // body：拖拽移动
-      eDragMode = 'label';
-      eDragData = { ox: c.x - lHit.x, oy: c.y - lHit.y };
-      eCanvas.setPointerCapture(e.pointerId);
-      renderEditor();
-      return;
-    }
-    // 空白处：若已有选中标签 → 拖拽可整体移动
-    if (eActiveLabel) {
-      eDragMode = 'label';
-      eDragData = { ox: c.x - eActiveLabel.x, oy: c.y - eActiveLabel.y, fromOutside: true };
-      eCanvas.setPointerCapture(e.pointerId);
-      return;
-    }
-    // 否则取消选中
-    eActiveLabel = null;
-    updateEditorButtons();
-    renderEditor();
-    // 放大状态 → 单指平移
-    if (eScale > fitScale * 1.01) {
-      eSinglePan = true;
-      panLastX = e.clientX; panLastY = e.clientY;
-    }
+  function beginLabelResize(label,e){
+    const m=getLabelMetrics(label,eCtx,eScale),size=label.scale||1;
+    if(!label.boxWidth){label.boxWidth=m.w/size;label.boxHeight=m.h/size;label.boxBaseFontSize=label.fontSize||DB.settings.labelFontSize||7;label.fontSize=label.boxBaseFontSize;label.boxFontRatio=m.fs/m.h;}
+    eDragMode='labelResize';eDragData={label,metrics:m};eCanvas.setPointerCapture(e.pointerId);
   }
-
+  function handleCommentDown(c,e){
+    if(eActiveLabel&&getLabelControlAt(c,eActiveLabel)==='resize'){beginLabelResize(eActiveLabel,e);return;}
+    const hit=hitTestLabel(c);
+    if(hit){
+      eActiveLabel=hit;const ctrl=getLabelControlAt(c,hit);
+      if(ctrl==='duplicate'){
+        const dup=JSON.parse(JSON.stringify(hit));dup.id=uid();dup.x+=20/eScale;dup.y+=20/eScale;
+        eActiveImg.labels.push(dup);eActiveLabel=dup;saveEditorChanges();updateEditorButtons();renderEditor();toast('已复制标签');return;
+      }
+      eDragMode='label';eDragData={ox:c.x-hit.x,oy:c.y-hit.y};
+      eCanvas.setPointerCapture(e.pointerId);renderEditor();return;
+    }
+    // 空白处仅创建草稿；必须拖出有效区域，松手后才提交。
+    eActiveLabel=null;
+    eCurrentLabel={id:uid(),x:c.x,y:c.y,boxWidth:0,boxHeight:0,text:'标签',scale:1,rotation:0,
+      fontSize:DB.settings.labelFontSize||DB.settings.fontSize||7,boxBaseFontSize:DB.settings.labelFontSize||DB.settings.fontSize||7,
+      bgColor:DB.settings.labelBgColor,bgOpacity:DB.settings.labelBgOpacity,color:DB.settings.labelTextColor};
+    eDragMode='labelNew';eDragData={startX:c.x,startY:c.y};eCanvas.setPointerCapture(e.pointerId);
+    updateEditorButtons();renderEditor();
+  }
+  function updateNewLabel(c){
+    if(!eCurrentLabel||!eDragData)return;
+    eCurrentLabel.x=Math.min(c.x,eDragData.startX);eCurrentLabel.y=Math.min(c.y,eDragData.startY);
+    eCurrentLabel.boxWidth=Math.abs(c.x-eDragData.startX);eCurrentLabel.boxHeight=Math.abs(c.y-eDragData.startY);
+  }
+  function finishNewLabel(){
+    const label=eCurrentLabel;eCurrentLabel=null;
+    if(!label||label.boxWidth*eScale<12||label.boxHeight*eScale<8)return;
+    saveEditorChanges();eActiveImg.labels=eActiveImg.labels||[];eActiveImg.labels.push(label);eActiveLabel=label;
+    editLabelText(label,true);lastTapTime=0;
+  }
   // ── 形状工具 ──
   function handleShapeDown(c, e) {
     // 1. 先检查选中形状的手柄
@@ -2152,6 +2149,12 @@
     if (!eDragMode) return;
     const c = editorCoord(e.clientX, e.clientY);
 
+    if(eDragMode==='labelNew'&&eCurrentLabel){updateNewLabel(c);renderEditor();return;}
+    if(eDragMode==='labelResize'&&eDragData){
+      const label=eDragData.label,p=labelLocalPoint(c,label,eDragData.metrics),size=label.scale||1;
+      label.boxWidth=Math.max(12/eScale,p.x-label.x)/size;label.boxHeight=Math.max(8/eScale,p.y-label.y)/size;
+      renderEditor();return;
+    }
     if (eDragMode === 'drawNew' && eEditDim) {
       eEditDim.x2 = c.x; eEditDim.y2 = c.y;
       renderEditor(); return;
@@ -2280,7 +2283,10 @@
       return;
     }
 
-    if (eDragMode === 'drawNew') {
+    if(eDragMode==='labelNew'){
+      updateNewLabel(editorCoord(e.clientX,e.clientY));finishNewLabel();
+    }else if(eDragMode==='labelResize'){saveEditorChanges();
+    }else if (eDragMode === 'drawNew') {
       eDrawingNew = false;
       // 如果线条够长，自动弹出文字输入框让用户填写
       if (eEditDim && Math.hypot(eEditDim.x2 - eEditDim.x1, eEditDim.y2 - eEditDim.y1) > 3 / eScale) {
@@ -2335,7 +2341,7 @@
     ePointers.clear();
     cancelLongPress();
     eDragMode = null; eDragData = null;
-    eCurrentStroke = null; eCurrentShape = null;
+    eCurrentStroke = null; eCurrentShape = null;eCurrentLabel=null;eCurrentLabel=null;
     ePinching = false; eSinglePan = false; eDrawingNew = false; lastPinchDist = 0;
     renderEditor();
   });
@@ -2488,7 +2494,7 @@
     // 回车确认
     $('#ed-text').onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); $('#ed-ok').click(); } };
   }
-  function editLabelText(label) {
+  function editLabelText(label,isNew=false) {
     const st = DB.settings;
     const bgColor = label.bgColor || st.labelBgColor || '#7B3F23';
     const bgOpacity = Math.round((label.bgOpacity != null ? label.bgOpacity : (st.labelBgOpacity != null ? st.labelBgOpacity : 0.85)) * 100);
@@ -2522,7 +2528,12 @@
     $('#el-fs').oninput = e => { $('#el-fs-val').textContent = e.target.value; };
     $('#el-bgop').oninput = e => { $('#el-bgop-val').textContent = e.target.value + '%'; };
     $('#el-radius').oninput = e => { $('#el-radius-val').textContent = e.target.value; };
-    $('#el-cancel').onclick = closeModal;
+    const cancelNewLabel=()=>{
+      if(isNew){eActiveImg.labels=eActiveImg.labels.filter(l=>l!==label);eActiveLabel=null;updateEditorButtons();renderEditor();saveDB();}
+      closeModal();
+    };
+    $('#el-cancel').onclick=cancelNewLabel;
+    if(isNew){$('#modal-close').onclick=cancelNewLabel;$('#modal .modal-mask').onclick=cancelNewLabel;}
     $('#el-ok').onclick = () => {
       label.text = $('#el-text').value || '标签';
       label.fontSize = +$('#el-fs').value;

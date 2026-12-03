@@ -2,3 +2,5 @@ html{scroll-behavior:auto}body{background:#fff}.sidebar{position:static;width:10
 
 /* Compact bill actions: new on the left, history on the right. */
 .sidebar{justify-content:space-between;align-items:center;padding:12px 14px;margin-bottom:16px;gap:12px}.sidebar #newBtn{margin:0;font-size:14px;min-height:40px;padding:8px 14px;white-space:nowrap}.sidebar #historyBtn{margin:0}main>header,.page-heading{display:none!important}
+
+#toast{display:none!important}

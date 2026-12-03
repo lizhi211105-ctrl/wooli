@@ -18,3 +18,5 @@
 
 /* iOS zooms focused fields below 16px. Keep user pinch zoom available. */
 @media(max-width:720px){input,select,textarea,.material-row input,.extra-row input,.labor-group input,.labor-group select{font-size:16px}.material-row input{padding-left:3px;padding-right:3px}.bill-scroll img{-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}.mobile-help{line-height:1.7;text-align:left;padding:10px 18px 18px}}
+
+#toast{display:none!important}

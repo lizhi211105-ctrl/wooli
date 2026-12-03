@@ -9,8 +9,8 @@ let state=read('wooli-draft-v1',null);if(!state||!Array.isArray(state.materials)
 function migrate(s){s.prepayment??=0;if(!serviceTypes.includes(s.type))s.type=serviceTypes.includes(s.project)?s.project:'衣橱整理';delete s.customer;delete s.address;for(const g of s.labor)delete g.overnight;return s}
 migrate(state);state.dateAutomatic??=state.date===today();if(state.dateAutomatic)state.date=today();if(state.project==='衣橱整理')state.project='凯悦花园';
 let history=read('wooli-history-v1',[]);if(!Array.isArray(history))history=[];history=history.map(migrate);
-let blob=null,previewState=null,previewURL=null,toastTimer;
-function toast(t){$('toast').textContent=t;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),3500)}
+let blob=null,previewState=null,previewURL=null;
+function toast(){}
 function save(){try{localStorage.setItem('wooli-draft-v1',JSON.stringify(state));$('saveState').textContent='草稿已自动保存'}catch{$('saveState').textContent='未能保存，请及时下载账单'}}
 function update(){const c=calculate(state);$('summaryLines').innerHTML=`<div><span>工时费用</span><b>¥${money(c.laborTotal)}</b></div><div><span>其他费用</span><b>¥${money(c.extraTotal)}</b></div><div><span>收纳物料</span><b>¥${money(c.materialTotal)}</b></div><div class="divider"><span>费用总额</span><b>¥${money(c.total)}</b></div><div class="deduction"><span>额外优惠</span><b>− ¥${money(c.discount)}</b></div><div class="deduction"><span>已付预采费</span><b>− ¥${money(c.prepayment)}</b></div><div class="deduction"><span>已付定金</span><b>− ¥${money(c.deposit)}</b></div>`;$('balanceLabel').textContent=c.balance<0?'应退金额':c.balance===0&&c.total>0?'已结清 · 余额':'应付尾款';$('balance').textContent='¥'+money(Math.abs(c.balance));$('selectedCount').textContent=`已选 ${c.materials.length} 种`;
 document.querySelectorAll('[data-group-total]').forEach((el,i)=>{let g=c.labor[i];el.innerHTML=`<span class="${g.minutes<0?'error-inline':''}">${g.minutes<0?'请检查服务时间':g.minutes===0?'未填写时长，按0元计算':`${round(g.minutes/60)} 小时 × ${g.people||0} 人 = ${round(Math.max(0,g.minutes)/60*num(g.people))} 人时`}</span><strong>¥${money(g.amount)}</strong>`});
