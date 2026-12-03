@@ -1915,8 +1915,13 @@
       eDragMode='label';eDragData={ox:c.x-hit.x,oy:c.y-hit.y};
       eCanvas.setPointerCapture(e.pointerId);renderEditor();return;
     }
-    // 空白处只取消选中；只有上方按钮可以新建标签。
-    eActiveLabel=null;eDragMode=null;eDragData=null;updateEditorButtons();renderEditor();
+    // 已选标签允许从旁侧空白处拖动，与尺寸线、形状的移动方式一致。
+    if(eActiveLabel){
+      eDragMode='label';eDragData={ox:c.x-eActiveLabel.x,oy:c.y-eActiveLabel.y,fromOutside:true};
+      eCanvas.setPointerCapture(e.pointerId);return;
+    }
+    // 未选中时空白处不创建标签；只有上方按钮可以新建。
+    eDragMode=null;eDragData=null;updateEditorButtons();renderEditor();
     if(eScale>fitScale*1.01){eSinglePan=true;panLastX=e.clientX;panLastY=e.clientY;}
   }
   function createLabelFromButton(){
@@ -1924,7 +1929,7 @@
     finishCurrentDim();saveEditorChanges();
     const cw=eCanvas.width/devicePixelRatio,ch=eCanvas.height/devicePixelRatio;
     const rect=eCanvas.getBoundingClientRect();
-    const c=editorCoord(rect.left+cw/2,rect.top+ch/2),w=Math.min(120/eScale,eImage.width*.8),h=Math.min(42/eScale,eImage.height*.5);
+    const c=editorCoord(rect.left+cw/2,rect.top+ch/2),w=Math.min(80/eScale,eImage.width*.8),h=Math.min(32/eScale,eImage.height*.5);
     const fs=DB.settings.labelFontSize||DB.settings.fontSize||7;
     const label={id:uid(),x:Math.max(0,Math.min(eImage.width-w,c.x-w/2)),y:Math.max(0,Math.min(eImage.height-h,c.y-h/2)),
       boxWidth:w,boxHeight:h,text:'标签',scale:1,rotation:0,fontSize:fs,boxBaseFontSize:fs,
