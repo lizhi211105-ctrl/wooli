@@ -256,15 +256,17 @@
 
   // ─── 弹窗 ───
   function modal(title, body, footer) {
+    $('#modal-input-slot').replaceChildren();$('#modal-input-slot').classList.add('hidden');
     $('#modal-close').onclick=closeModal;
     $('#modal .modal-mask').onclick=closeModal;
     $('#modal-title').textContent = title;
     $('#modal-body').innerHTML = body || '';
     $('#modal-footer').innerHTML = footer || '';
     $('#modal').classList.remove('hidden');
+    window.WooliModalViewport.open();
     initRangeInputs();
   }
-  function closeModal() { $('#modal').classList.add('hidden'); }
+  function closeModal() { window.WooliModalViewport.close(); $('#modal').classList.add('hidden'); }
   $('#modal-close').onclick = closeModal;
   $('#modal .modal-mask').onclick = closeModal;
 
@@ -876,6 +878,7 @@
   }
   let _fitRetryCount = 0;
   function fitEditorCanvas() {
+    if(typeof window!=='undefined'&&window.WooliModalViewport?.isOpen())return;
     const w = eWrap.clientWidth, h = eWrap.clientHeight;
     if (!w || !h) {
       // 容器尚未完成布局，延迟重试（最多 60 次约 1 秒）
@@ -2454,7 +2457,7 @@
       `<button type="button" class="ep-btn ${k === curEp ? 'active' : ''}" data-style="${k}" title="${ { filled: '实心箭头', dot: '圆点端点', open: '斜线箭头', tick: '刻度端点' }[k] }">${epSVG[k]}</button>`
     ).join('');
     modal('输入尺寸', `
-      <div class="form-group"><input id="ed-text" value="${esc(dim.text)}" placeholder="输入尺寸数值，如 120cm" style="font-size:18px;text-align:center;" autofocus></div>
+      <div class="form-group"><input id="ed-text" value="${esc(dim.text)}" placeholder="输入尺寸数值，如 120cm" style="font-size:18px;text-align:center;"></div>
       <div class="form-group">
         <label>颜色</label>
         <div style="display:flex;align-items:center;gap:10px;">
@@ -2472,8 +2475,8 @@
     $('#ed-bg-transparency').oninput=e=>{$('#ed-bg-transparency-value').textContent=e.target.value+'%';};
     $('#ed-line-transparency').oninput=e=>{$('#ed-line-transparency-value').textContent=e.target.value+'%';};
     const edInp = $('#ed-text');
-    try { edInp.focus(); edInp.select(); } catch (e) {}
-    setTimeout(() => { try { edInp.focus(); edInp.select(); } catch (e) {} }, 120);
+    $('#modal-input-slot').appendChild(edInp.parentElement);$('#modal-input-slot').classList.remove('hidden');
+    window.WooliModalViewport.focus(edInp,true);
     // 端点样式选择（实时预览）
     $$('.ep-btn', $('#ep-picker')).forEach(b => {
       b.onclick = () => {
@@ -2541,7 +2544,7 @@
         <input type="range" id="el-radius" min="0" max="40" step="1" value="${cornerRadius}" style="width:100%;">
       </div>
     `, `<button class="btn-secondary" id="el-cancel">取消</button><button class="btn-primary" id="el-ok">保存</button>`);
-    setTimeout(() => $('#el-text').focus(), 100);
+    window.WooliModalViewport.focus($('#el-text'));
     $('#el-fs').oninput = e => { $('#el-fs-val').textContent = e.target.value; };
     $('#el-bgop').oninput = e => { $('#el-bgop-val').textContent = e.target.value + '%'; };
     $('#el-radius').oninput = e => { $('#el-radius-val').textContent = e.target.value; };
@@ -3085,7 +3088,7 @@
     if (!isRestoring) pushEditorHistory();
   }
 
-  window.addEventListener('resize', () => { if ($('#page-editor').classList.contains('active')) fitEditorCanvas(); });
+  window.addEventListener('resize', () => { if ($('#page-editor').classList.contains('active')&&!window.WooliModalViewport.isOpen()) fitEditorCanvas(); });
 
   // ════════════════════════════════════════
   // 笔记本功能：页面概览 / 多选 / 录音 / 更多菜单 / 添加照片
@@ -4682,7 +4685,6 @@
 
   // ─── 初始化 ───
   initRangeInputs();
-  window.addEventListener('resize', () => { if ($('#page-editor').classList.contains('active')) fitEditorCanvas(); });
   window.addEventListener('orientationchange', () => { setTimeout(fitEditorCanvas, 300); });
   loadDB().then(() => {
     if (DB.settings.darkMode) document.body.classList.add('dark-mode');

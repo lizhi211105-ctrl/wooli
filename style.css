@@ -843,3 +843,15 @@ body.dark-mode{color-scheme:dark;--accent:#D4AC8C}
 .label-subtools{display:flex;align-items:center;padding:6px 12px;background:var(--bg);border-bottom:1px solid var(--border);flex-shrink:0}.label-new-btn{padding:7px 14px;min-height:34px;border:1px solid var(--border);border-radius:18px;background:var(--primary-light);color:var(--primary-dark);font-size:14px;font-weight:600}.canvas-wrapper{border:0;border-radius:0;box-shadow:none}
 
 .label-subtools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.label-subtools.hidden{display:none}.label-new-btn:disabled{opacity:.45;cursor:default}
+
+/* Input sheets overlay the editor; only the sheet body scrolls above the keyboard. */
+body.form-modal-open #app{height:var(--modal-app-height);transform:translateY(var(--modal-viewport-top,0px))}
+#modal.viewport-sheet{top:var(--modal-viewport-top,0px);bottom:auto;height:var(--modal-viewport-height,100%);align-items:flex-start;padding:calc(env(safe-area-inset-top,0px) + 8px) 0 8px}
+#modal.viewport-sheet .modal-content{max-height:100%;min-height:0;animation:none;border-radius:var(--radius)}
+#modal.viewport-sheet .modal-header,#modal.viewport-sheet .modal-footer{flex-shrink:0}
+#modal.viewport-sheet .modal-body{min-height:0;-webkit-overflow-scrolling:touch}
+#modal.viewport-sheet .modal-footer{padding-bottom:12px}
+
+body.form-modal-open{position:fixed;inset:0;width:100%;overflow:hidden}
+#modal .modal-input-slot{flex-shrink:0;padding:12px 18px 0;background:var(--surface)}
+#modal .modal-input-slot .form-group{margin-bottom:12px}

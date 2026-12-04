@@ -20,7 +20,7 @@
       window.addEventListener('unhandledrejection',function(e){record('promise',e.reason&&e.reason.message||e.reason);});
     })();
   </script>
-  <link rel="stylesheet" href="style.2026120401.css">
+  <link rel="stylesheet" href="style.2026120403.css">
   <script src="jspdf.umd.min.js"></script>
   <script src="xlsx.full.min.js"></script>
   <link rel="manifest" href="manifest.webmanifest">
@@ -439,6 +439,7 @@
     <div class="modal-mask"></div>
     <div class="modal-content">
       <div class="modal-header"><h3 id="modal-title">标题</h3><button id="modal-close" class="icon-btn small">✕</button></div>
+      <div id="modal-input-slot" class="modal-input-slot hidden"></div>
       <div id="modal-body" class="modal-body"></div>
       <div id="modal-footer" class="modal-footer"></div>
     </div>
@@ -487,7 +488,8 @@
   <script src="wooli-theme.2026120303.js"></script>
   <script src="export-tools.js"></script>
   <script src="speech-input.js"></script>
-  <script src="app.2026120401.js"></script>
+  <script src="keyboard-modal.js"></script>
+  <script src="app.2026120403.js"></script>
   <script src="pwa-client.js"></script>
 </body>
 </html>
