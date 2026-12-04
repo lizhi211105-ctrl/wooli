@@ -4,7 +4,6 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#231B17" media="(prefers-color-scheme: dark)">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
@@ -12,33 +11,20 @@
   <meta http-equiv="Expires" content="0" />
   <title>WOOLI 屋里 · 收纳师助手</title>
   <script>
-    window.addEventListener('error', function (e) {
-      var d = document.getElementById('errbox');
-      if (!d) {
-        d = document.createElement('div');
-        d.id = 'errbox';
-        d.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#A34B38;color:#fff;font-size:12px;padding:8px;white-space:pre-wrap;max-height:40%;overflow:auto;';
-        document.body.appendChild(d);
-      }
-      d.textContent = 'ERR: ' + (e.message || e.error || '未知') + (e.filename ? ' @' + e.filename + ':' + e.lineno : '');
-    });
-    window.addEventListener('unhandledrejection', function (e) {
-      var d = document.getElementById('errbox');
-      if (!d) {
-        d = document.createElement('div');
-        d.id = 'errbox';
-        d.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#A34B38;color:#fff;font-size:12px;padding:8px;white-space:pre-wrap;max-height:40%;overflow:auto;';
-        document.body.appendChild(d);
-      }
-      d.textContent = 'PROMISE ERR: ' + (e.reason && e.reason.message ? e.reason.message : e.reason);
-    });
+    // Local diagnostics only: never cover the app or access document.body during startup.
+    (function(){
+      var records=[];try{records=JSON.parse(localStorage.getItem('wooli-diagnostics')||'[]');if(!Array.isArray(records))records=[];}catch(e){}
+      window.wooliDiagnostics=records;
+      function record(kind,message,file,line){try{records.push({time:new Date().toISOString(),kind:kind,message:String(message||'未知错误').slice(0,500),file:file||'',line:line||0,standalone:!!navigator.standalone});records.splice(0,Math.max(0,records.length-12));localStorage.setItem('wooli-diagnostics',JSON.stringify(records));}catch(e){}}
+      window.addEventListener('error',function(e){record('error',e.message||'资源加载失败',e.filename||(e.target&&e.target.src),e.lineno);},true);
+      window.addEventListener('unhandledrejection',function(e){record('promise',e.reason&&e.reason.message||e.reason);});
+    })();
   </script>
-  <link rel="stylesheet" href="style.2026120318.css">
+  <link rel="stylesheet" href="style.2026120401.css">
   <script src="jspdf.umd.min.js"></script>
   <script src="xlsx.full.min.js"></script>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="WOOLI 屋里">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
 </head>
@@ -125,7 +111,7 @@
         </div>
         <button id="editor-save" class="text-btn">保存</button>
       </header>
-      <div id="label-subtools" class="label-subtools hidden"><button type="button" id="label-new" class="label-new-btn">＋ 新建标签</button></div>
+      <div id="label-subtools" class="label-subtools hidden"><button type="button" id="label-new" class="label-new-btn">＋ 新建标签</button><button type="button" id="label-clear" class="label-new-btn" disabled>清空标签</button></div>
       <!-- 形状子工具栏 -->
       <div id="shape-subtools" class="shape-subtools hidden">
         <div class="shape-type-row">
@@ -369,6 +355,8 @@
               <option value="tick">刻度端点</option>
             </select>
           </div>
+          <div class="setting-row"><span>标注线透明度 <output id="dim-line-transparency-value">0%</output></span><input type="range" id="dim-line-transparency" min="0" max="100" value="0"></div>
+          <div class="setting-row"><span>数字背景透明度 <output id="dim-bg-transparency-value">2%</output></span><input type="range" id="dim-bg-transparency" min="0" max="100" value="2"></div>
           <div class="setting-row"><span>端点大小</span><input type="range" id="handle-size" min="50" max="200" step="5" value="100"></div>
           <div class="setting-row"><span>尺寸单位</span>
             <select id="dim-unit">
@@ -391,6 +379,8 @@
         </div>
         <div class="card">
           <h3>形状样式</h3>
+          <div class="setting-row"><span>默认上方两角圆角 <output id="shape-top-radius-value">0%</output></span><input type="range" id="shape-top-radius" min="0" max="100" value="0"></div>
+          <div class="setting-row"><span>默认下方两角圆角 <output id="shape-bottom-radius-value">0%</output></span><input type="range" id="shape-bottom-radius" min="0" max="100" value="0"></div>
           <div class="setting-row"><span>默认粗细</span><input type="range" id="shape-width" min="0" max="100" step="5" value="30"></div>
           <div class="setting-row"><span>描边颜色</span><input type="color" id="shape-color" value="#FFFFFF"></div>
           <div class="setting-row"><span>填充颜色</span><input type="color" id="shape-fill-color" value="#FFFFFF"></div>
@@ -416,6 +406,7 @@
           <button id="btn-export-all" class="list-btn">备份数据(JSON)</button>
           <button id="btn-import-backup" class="list-btn">恢复备份</button>
           <input type="file" id="input-backup" accept=".json" hidden>
+          <details id="runtime-diagnostics" hidden><summary>运行诊断</summary><pre id="runtime-diagnostics-text" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;"></pre></details>
           <div id="app-version" style="text-align:center;font-size:12px;color:var(--text-2);padding-top:8px;">版本 -</div>
         </div>
       </div>
@@ -496,7 +487,7 @@
   <script src="wooli-theme.2026120303.js"></script>
   <script src="export-tools.js"></script>
   <script src="speech-input.js"></script>
-  <script src="app.2026120318.js"></script>
+  <script src="app.2026120401.js"></script>
   <script src="pwa-client.js"></script>
 </body>
 </html>

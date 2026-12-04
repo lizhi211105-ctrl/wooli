@@ -152,7 +152,7 @@
     projects: [],      // { id, name, createdAt, images:[{ id, dataUrl, name, dims:[], strokes:[], labels:[], shapes:[] }] }
     clients: [],      // { id, name, createdAt, reqs:'', inventory:[{name,items:[{name,qty,note}]}], files:{dims,plans,maps,images} }
     events: [],
-    settings: { lineColor: '#FFFFFF', textColor: '#5A3423', lineWidth: 1.2, fontSize: 7, fontFamily: 'system', darkMode: false, arrowStyle: 'filled', handleSize: 1, labelBgColor: '#7B3F23', labelBgOpacity: 0.85, labelTextColor: '#FFFFFF', labelScale: 0.5, labelCornerRadius: 8, labelFontSize: 7, shapeColor: '#FFFFFF', shapeFillColor: '#FFFFFF', shapeFillOpacity: 0, shapeWidth: 30, shapeLineStyle: 'solid', dimUnit: 'mm', dimScale: 1 },
+    settings: { lineColor: '#FFFFFF', textColor: '#5A3423', lineWidth: 1.2, fontSize: 7, fontFamily: 'system', darkMode: false, arrowStyle: 'filled', handleSize: 1, labelBgColor: '#7B3F23', labelBgOpacity: 0.85, labelTextColor: '#FFFFFF', labelScale: 0.5, labelCornerRadius: 8, labelFontSize: 7, shapeColor: '#FFFFFF', shapeFillColor: '#FFFFFF', shapeFillOpacity: 0, shapeTopRadius: 0, shapeBottomRadius: 0, dimBgOpacity: 0.98, dimLineOpacity: 1, shapeWidth: 30, shapeLineStyle: 'solid', dimUnit: 'mm', dimScale: 1 },
   };
   async function loadDB() {
     await migrateFromLS();
@@ -1073,6 +1073,28 @@
     $('#tool-shape-style').disabled=!eActiveShape;
   }
   $('#tool-shape-style').onclick=()=>{if(eActiveShape)editShapeStyle(eActiveShape);};
+  // Corner values are percentages of the largest safe radius, so export and zoom match.
+  function shapeRectPath(ctx,sp){
+    const x=Math.min(sp.x,sp.x+sp.w),y=Math.min(sp.y,sp.y+sp.h),w=Math.abs(sp.w),h=Math.abs(sp.h);
+    const unit=Math.min(w,h)/2;
+    const top=Math.max(0,Math.min(100,Number(sp.topRadius)||0))*unit/100;
+    const bottom=Math.max(0,Math.min(100,Number(sp.bottomRadius)||0))*unit/100;
+    ctx.beginPath();ctx.moveTo(x+top,y);
+    ctx.arcTo(x+w,y,x+w,y+h,top);ctx.arcTo(x+w,y+h,x,y+h,bottom);
+    ctx.arcTo(x,y+h,x,y,bottom);ctx.arcTo(x,y,x+w,y,top);ctx.closePath();
+  }
+  function shapeCopyPoint(sp,scale){
+    if(sp.type==='rect')return {x:Math.max(sp.x,sp.x+sp.w),y:Math.min(sp.y,sp.y+sp.h)-28/scale};
+    if(sp.type==='circle')return {x:sp.cx+sp.r,y:sp.cy-sp.r-28/scale};
+    return {x:(sp.x1+sp.x2)/2,y:(sp.y1+sp.y2)/2-28/scale};
+  }
+  function drawShapeCopy(ctx,sp,scale){
+    const c=shapeCopyPoint(sp,scale);ctx.save();ctx.setLineDash([]);
+    ctx.fillStyle='#FFFFFF';ctx.strokeStyle='#7B3F23';ctx.lineWidth=1.5/scale;
+    ctx.beginPath();ctx.arc(c.x,c.y,11/scale,0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.lineWidth=1.7/scale;ctx.strokeRect(c.x-5/scale,c.y-5/scale,7/scale,8/scale);
+    ctx.fillRect(c.x-1/scale,c.y-1/scale,7/scale,8/scale);ctx.strokeRect(c.x-1/scale,c.y-1/scale,7/scale,8/scale);ctx.restore();
+  }
   function drawShape(sp, isTemp, isActive = false, ctx = eCtx, scale = eScale) {
     ctx.save();
     ctx.strokeStyle = sp.color || DB.settings.lineColor;
@@ -1085,7 +1107,7 @@
     else if (sp.lineStyle === 'dashed') ctx.setLineDash([12 / scale, 6 / scale]);
     else if (sp.lineStyle === 'dotted') ctx.setLineDash([2 / scale, 5 / scale]);
     if (sp.type === 'rect') {
-      roundRect(ctx, sp.x, sp.y, sp.w, sp.h, 0);
+      shapeRectPath(ctx,sp);
       fillShapePath(ctx,sp);
       ctx.stroke();
     } else if (sp.type === 'circle') {
@@ -1132,30 +1154,8 @@
         [[sp.x1, sp.y1], [sp.x2, sp.y2]].forEach(([hx, hy]) => {
           ctx.beginPath(); ctx.arc(hx, hy, hr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         });
-        // 复制按钮（在线条中点上方）
-        const mx = (sp.x1 + sp.x2) / 2, my = (sp.y1 + sp.y2) / 2;
-        const br = 11 / scale;
-        ctx.beginPath(); ctx.arc(mx, my - 20 / scale, br, 0, Math.PI * 2);
-        ctx.fillStyle = '#fff'; ctx.fill();
-        ctx.strokeStyle = sp.color || DB.settings.lineColor; ctx.lineWidth = 1.5 / scale; ctx.stroke();
-        ctx.fillStyle = sp.color || DB.settings.lineColor;
-        ctx.font = `bold ${br * 1.2}px sans-serif`;
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText('\u2349', mx, my - 20 / scale + br * 0.05);
       }
-      // 矩形/圆形的复制按钮
-      if (sp.type === 'rect' || sp.type === 'circle') {
-        const br = 11 / scale;
-        const cx = sp.type === 'rect' ? sp.x + sp.w : sp.cx + sp.r + 4 / scale;
-        const cy = sp.type === 'rect' ? sp.y : sp.cy - sp.r - 4 / scale;
-        ctx.beginPath(); ctx.arc(cx, cy, br, 0, Math.PI * 2);
-        ctx.fillStyle = '#fff'; ctx.fill();
-        ctx.strokeStyle = sp.color || DB.settings.lineColor; ctx.lineWidth = 1.5 / scale; ctx.stroke();
-        ctx.fillStyle = sp.color || DB.settings.lineColor;
-        ctx.font = `bold ${br * 1.2}px sans-serif`;
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText('\u2349', cx, cy + br * 0.05);
-      }
+      drawShapeCopy(ctx,sp,scale);
     }
     ctx.restore();
   }
@@ -1355,6 +1355,7 @@
     }
   }
 
+  function dimBackgroundOpacity(d){return d.bgOpacity ?? DB.settings.dimBgOpacity ?? 0.98;}
   function drawDim(d, isEdit, ctx = eCtx, scale = eScale) {
     const st = DB.settings;
     ctx.save();
@@ -1376,6 +1377,7 @@
     const handleSize = st.handleSize || 1;
     const arrowLen = 10 / scale * handleSize;
 
+    ctx.save();ctx.globalAlpha*=Math.max(0,Math.min(1,d.lineOpacity??st.dimLineOpacity??1));
     // 主线段（略缩进，让端点装饰落在端点；圆点样式主线穿过圆心不缩进）
     const inset = endStyle === 'dot' ? 0 : arrowLen * 0.95;
     const sx1 = d.x1 + ux * inset, sy1 = d.y1 + uy * inset;
@@ -1386,6 +1388,7 @@
     drawEndpoint(ctx, d.x1, d.y1, -ux, -uy, px, py, arrowLen, endStyle);
     drawEndpoint(ctx, d.x2, d.y2, ux, uy, px, py, arrowLen, endStyle);
 
+    ctx.restore();
     // 文字位置：中点上方（或按 leaderSide）
     const labelOffset = (fs * 0.55 + 10 / scale);
     const sign = d.leaderSide === 'bottom' ? 1 : -1;
@@ -1397,7 +1400,7 @@
     const tw = ctx.measureText(text).width + 18 / scale;
     const th = fs + 10 / scale;
     const corner = th / 2;
-    ctx.fillStyle = 'rgba(255,255,255,0.98)';
+    ctx.fillStyle = `rgba(255,255,255,${Math.max(0,Math.min(1,dimBackgroundOpacity(d)))})`;
     roundRect(ctx, tx - tw / 2, ty - th / 2, tw, th, corner);
     ctx.fill();
     ctx.fillStyle = st.textColor || '#5A3423';
@@ -1518,6 +1521,7 @@
       width: isNaN(sw) || sw <= 0 ? 30 : sw,
       fillColor: DB.settings.shapeFillColor || '#FFFFFF',
       fillOpacity: DB.settings.shapeFillOpacity ?? 0,
+      topRadius: DB.settings.shapeTopRadius ?? 0, bottomRadius: DB.settings.shapeBottomRadius ?? 0,
       lineStyle: DB.settings.shapeLineStyle || 'solid'
     };
     if (eShapeType === 'rect') { sp.x = c.x - 60; sp.y = c.y - 40; sp.w = 120; sp.h = 80; }
@@ -1557,6 +1561,7 @@
     }
     // 底部删除按钮
     $('#editor-delete').classList.toggle('hidden', !editing);
+    $('#label-clear').disabled=!(eActiveImg?.labels||[]).length;
   }
 
   function hitTestShape(c) {
@@ -1580,6 +1585,8 @@
   }
   function hitTestShapeHandle(c, sp) {
     const hr = 14 / eScale;
+    const copy=shapeCopyPoint(sp,eScale);
+    if(Math.hypot(c.x-copy.x,c.y-copy.y)<13/eScale)return 'duplicate';
     if (sp.type === 'rect') {
       const handles = [
         { name: 'nw', x: sp.x, y: sp.y },
@@ -1594,17 +1601,6 @@
     } else if (sp.type === 'line' || sp.type === 'arrow') {
       if (Math.hypot(c.x - sp.x1, c.y - sp.y1) < hr) return 'p1';
       if (Math.hypot(c.x - sp.x2, c.y - sp.y2) < hr) return 'p2';
-      // 复制按钮检测
-      const mx = (sp.x1 + sp.x2) / 2, my = (sp.y1 + sp.y2) / 2 - 20 / eScale;
-      if (Math.hypot(c.x - mx, c.y - my) < 16 / eScale) return 'duplicate';
-    }
-    // 矩形/圆形的复制按钮
-    if (sp.type === 'rect') {
-      const cx = sp.x + sp.w, cy = sp.y;
-      if (Math.hypot(c.x - cx, c.y - cy) < 16 / eScale) return 'duplicate';
-    } else if (sp.type === 'circle') {
-      const cx = sp.cx + sp.r + 4 / eScale, cy = sp.cy - sp.r - 4 / eScale;
-      if (Math.hypot(c.x - cx, c.y - cy) < 16 / eScale) return 'duplicate';
     }
     return null;
   }
@@ -1937,6 +1933,18 @@
     eDragMode=null;eDragData=null;lastTapTime=0;updateEditorButtons();renderEditor();editLabelText(label,true);
   }
   $('#label-new').onclick=createLabelFromButton;
+  function clearCurrentPageLabels(){
+    if(!eActiveImg||(eActiveImg.labels||[]).length===0)return;
+    const page=eActiveImg;
+    modal('清空本页标签', '<p>确定清空当前页的所有标签？标注线、形状和图片会保留。</p>', '<button class="btn-secondary" id="labels-clear-cancel">取消</button><button class="btn-primary" id="labels-clear-confirm">清空标签</button>');
+    $('#labels-clear-cancel').onclick=closeModal;
+    $('#labels-clear-confirm').onclick=()=>{
+      if(eActiveImg!==page){closeModal();return;}
+      page.labels=[];eActiveLabel=null;eDragMode=null;eDragData=null;
+      closeModal();saveEditorChanges();updateEditorButtons();renderEditor();
+    };
+  }
+  $('#label-clear').onclick=clearCurrentPageLabels;
   // ── 形状工具 ──
   function handleShapeDown(c, e) {
     // 1. 先检查选中形状的手柄
@@ -2015,6 +2023,7 @@
       width: isNaN(sw2) || sw2 <= 0 ? 30 : sw2,
       fillColor: DB.settings.shapeFillColor || '#FFFFFF',
       fillOpacity: DB.settings.shapeFillOpacity ?? 0,
+      topRadius: DB.settings.shapeTopRadius ?? 0, bottomRadius: DB.settings.shapeBottomRadius ?? 0,
       lineStyle: DB.settings.shapeLineStyle || 'solid',
       startX: c.x, startY: c.y
     };
@@ -2388,6 +2397,7 @@
     modal('编辑形状', `
       <div class="form-group"><label>线条颜色</label><input type="color" id="es-color" value="${esc(sp.color || DB.settings.lineColor)}"></div>
       ${['rect','circle'].includes(sp.type)?`<div class="form-group"><label>填充颜色</label><input type="color" id="es-fill-color" value="${esc(sp.fillColor||'#FFFFFF')}"></div><div class="form-group"><label>填充透明度 <output id="es-transparency-value">${transparencyLabel(shapeTransparency(sp.fillOpacity))}</output></label><input type="range" id="es-transparency" min="0" max="100" step="1" value="${shapeTransparency(sp.fillOpacity)}"></div>`:''}
+      ${sp.type==='rect'?`<div class="form-group"><label>上方两角圆角 <output id="es-top-radius-value">${sp.topRadius??0}%</output></label><input type="range" id="es-top-radius" min="0" max="100" value="${sp.topRadius??0}"></div><div class="form-group"><label>下方两角圆角 <output id="es-bottom-radius-value">${sp.bottomRadius??0}%</output></label><input type="range" id="es-bottom-radius" min="0" max="100" value="${sp.bottomRadius??0}"></div>`:''}
       <div class="form-group"><label>线条粗细（${esWidthPct}%）</label><input type="range" id="es-width" min="0" max="100" step="5" value="${esWidthPct}"></div>
       <div class="form-group"><label>线条样式</label>
         <select id="es-line-style">
@@ -2398,8 +2408,10 @@
       </div>
     `, `<button class="btn-secondary" id="es-cancel">取消</button><button class="btn-primary" id="es-ok">保存</button>`);
     $('#es-cancel').onclick = closeModal;
+    for(const side of ['top','bottom'])if($('#es-'+side+'-radius'))$('#es-'+side+'-radius').oninput=e=>{$('#es-'+side+'-radius-value').textContent=e.target.value+'%';};
     if($('#es-transparency'))$('#es-transparency').oninput=e=>{$('#es-transparency-value').textContent=transparencyLabel(+e.target.value);};
     $('#es-ok').onclick = () => {
+      if(sp.type==='rect'){sp.topRadius=+$('#es-top-radius').value;sp.bottomRadius=+$('#es-bottom-radius').value;}
       sp.color = $('#es-color').value;
       sp.width = +$('#es-width').value;
       sp.lineStyle = $('#es-line-style').value;
@@ -2450,11 +2462,15 @@
           <span style="font-size:13px;color:var(--text-2);">留空则使用全局标注颜色</span>
         </div>
       </div>
+      <div class="form-group"><label>标注线透明度 <output id="ed-line-transparency-value">${Math.round((1-(dim.lineOpacity??DB.settings.dimLineOpacity??1))*100)}%</output></label><input type="range" id="ed-line-transparency" min="0" max="100" value="${Math.round((1-(dim.lineOpacity??DB.settings.dimLineOpacity??1))*100)}"></div>
+      <div class="form-group"><label>数字背景透明度 <output id="ed-bg-transparency-value">${Math.round((1-dimBackgroundOpacity(dim))*100)}%</output></label><input type="range" id="ed-bg-transparency" min="0" max="100" value="${Math.round((1-dimBackgroundOpacity(dim))*100)}"></div>
       <div class="form-group">
         <label>端点样式（可选，覆盖全局设置）</label>
         <div class="ep-picker" id="ep-picker">${epBtns}</div>
       </div>
     `, `<button class="btn-secondary" id="ed-cancel">取消</button><button class="btn-primary" id="ed-ok">确定</button>`);
+    $('#ed-bg-transparency').oninput=e=>{$('#ed-bg-transparency-value').textContent=e.target.value+'%';};
+    $('#ed-line-transparency').oninput=e=>{$('#ed-line-transparency-value').textContent=e.target.value+'%';};
     const edInp = $('#ed-text');
     try { edInp.focus(); edInp.select(); } catch (e) {}
     setTimeout(() => { try { edInp.focus(); edInp.select(); } catch (e) {} }, 120);
@@ -2479,6 +2495,8 @@
     };
     $('#ed-ok').onclick = () => {
       dim.text = $('#ed-text').value || '';
+      dim.lineOpacity=1-Number($('#ed-line-transparency').value)/100;
+      dim.bgOpacity=1-Number($('#ed-bg-transparency').value)/100;
       const c = $('#ed-color').value;
       if (c && c !== DB.settings.lineColor) dim.color = c; else delete dim.color;
       closeModal();
@@ -4542,6 +4560,11 @@
     $('#label-corner-radius').value = DB.settings.labelCornerRadius ?? 8;
     $('#label-corner-radius-value').textContent = DB.settings.labelCornerRadius ?? 8;
     $('#label-scale').value = Math.round((DB.settings.labelScale || 1) * 100);
+    $('#dim-line-transparency').value=Math.round((1-(DB.settings.dimLineOpacity??1))*100);
+    $('#dim-line-transparency-value').textContent=$('#dim-line-transparency').value+'%';
+    $('#dim-bg-transparency').value=Math.round((1-(DB.settings.dimBgOpacity??0.98))*100);
+    $('#dim-bg-transparency-value').textContent=$('#dim-bg-transparency').value+'%';
+    for(const side of ['top','bottom']){$('#shape-'+side+'-radius').value=DB.settings[side==='top'?'shapeTopRadius':'shapeBottomRadius']??0;$('#shape-'+side+'-radius-value').textContent=$('#shape-'+side+'-radius').value+'%';}
     $('#shape-width').value = Math.round(+DB.settings.shapeWidth || 30);
     $('#shape-color').value = DB.settings.shapeColor || '#FFFFFF';
     $('#shape-fill-color').value=DB.settings.shapeFillColor||'#FFFFFF';
@@ -4553,6 +4576,9 @@
       const verMatch = document.querySelector('script[src*="app."]')?.src.match(/app\.(\d+)\.js/);
       if ($('#app-version')) $('#app-version').textContent = 'WOOLI 米棕版 · ' + (verMatch ? verMatch[1] : '2026120303');
     } catch (e) {}
+    const diagnostics=window.wooliDiagnostics||[];
+    $('#runtime-diagnostics').hidden=!diagnostics.length;
+    $('#runtime-diagnostics-text').textContent=diagnostics.map(x=>[x.time,x.kind,x.message,x.file,x.line].join(' ')).join('\n');
     $('#dark-toggle').checked = DB.settings.darkMode;
     // 顶部头像与名称
     const av = DB.settings.avatar;
@@ -4565,6 +4591,9 @@
     // range 滑块填充色同步为WOOLI主题棕色
     $$('input[type="range"]').forEach(updateRangeFill);
   }
+  $('#dim-line-transparency').oninput=e=>{DB.settings.dimLineOpacity=1-Number(e.target.value)/100;$('#dim-line-transparency-value').textContent=e.target.value+'%';saveDB();};
+  $('#dim-bg-transparency').oninput=e=>{DB.settings.dimBgOpacity=1-Number(e.target.value)/100;$('#dim-bg-transparency-value').textContent=e.target.value+'%';saveDB();};
+  for(const side of ['top','bottom'])$('#shape-'+side+'-radius').oninput=e=>{DB.settings[side==='top'?'shapeTopRadius':'shapeBottomRadius']=Number(e.target.value);$('#shape-'+side+'-radius-value').textContent=e.target.value+'%';saveDB();};
   $('#line-color').oninput = e => { DB.settings.lineColor = e.target.value; saveDB(); if ($('#page-editor').classList.contains('active')) renderEditor(); };
   $('#dim-text-color').oninput = e => { DB.settings.textColor = e.target.value; saveDB(); if ($('#page-editor').classList.contains('active')) renderEditor(); };
   $('#line-width').oninput = e => { DB.settings.lineWidth = +e.target.value; saveDB(); if ($('#page-editor').classList.contains('active')) renderEditor(); };

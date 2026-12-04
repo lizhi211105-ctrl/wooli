@@ -4,7 +4,7 @@
   "short_name": "WOOLI 屋里",
   "description": "标注、档案、费用结算，一起随身带走。",
   "lang": "zh-CN",
-  "start_url": "./?source=homescreen",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "background_color": "#FFFFFF",
