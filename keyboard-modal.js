@@ -26,12 +26,12 @@
     }
     function focus(input,select=false){
       if(!input)return;
-      // Safari may scroll a newly focused, visible input even with preventScroll.
-      // Make only the input transparent for the focus frame; the sheet stays put.
-      const opacity=input.style.opacity;input.style.opacity='0';
-      try{input.focus({preventScroll:true});if(select)input.select();}finally{
-        win.requestAnimationFrame(()=>{input.style.opacity=opacity;schedule();});
-      }
+      // Finish the overlay layout before focusing. The pinned input stays visible
+      // throughout keyboard animation; never blink it via opacity or visibility.
+      sync();sheet.getBoundingClientRect();
+      input.focus({preventScroll:true});
+      if(select)input.select();
+      schedule();
     }
     win.visualViewport?.addEventListener('resize',schedule);
     win.visualViewport?.addEventListener('scroll',schedule);

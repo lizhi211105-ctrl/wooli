@@ -2544,6 +2544,7 @@
         <input type="range" id="el-radius" min="0" max="40" step="1" value="${cornerRadius}" style="width:100%;">
       </div>
     `, `<button class="btn-secondary" id="el-cancel">取消</button><button class="btn-primary" id="el-ok">保存</button>`);
+    $('#modal-input-slot').appendChild($('#el-text').parentElement);$('#modal-input-slot').classList.remove('hidden');
     window.WooliModalViewport.focus($('#el-text'));
     $('#el-fs').oninput = e => { $('#el-fs-val').textContent = e.target.value; };
     $('#el-bgop').oninput = e => { $('#el-bgop-val').textContent = e.target.value + '%'; };
