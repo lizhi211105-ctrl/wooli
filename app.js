@@ -255,16 +255,23 @@
   function goBack(target) { showPage(target); }
 
   // ─── 弹窗 ───
-  function modal(title, body, footer) {
+  function modal(title, body, footer, options={}) {
     $('#modal-input-slot').replaceChildren();$('#modal-input-slot').classList.add('hidden');
     $('#modal-close').onclick=closeModal;
     $('#modal .modal-mask').onclick=closeModal;
     $('#modal-title').textContent = title;
     $('#modal-body').innerHTML = body || '';
     $('#modal-footer').innerHTML = footer || '';
-    $('#modal').classList.remove('hidden');
-    window.WooliModalViewport.open();
+    if(options.input){
+      $('#modal-input-slot').appendChild($(options.input).parentElement);$('#modal-input-slot').classList.remove('hidden');
+      const details=document.createElement('details'),summary=document.createElement('summary');
+      details.className='modal-style-options';summary.textContent='样式设置';details.appendChild(summary);
+      while($('#modal-body').firstChild)details.appendChild($('#modal-body').firstChild);
+      $('#modal-body').appendChild(details);
+    }
     initRangeInputs();
+    window.WooliModalViewport.open();
+    $('#modal').classList.remove('hidden');
   }
   function closeModal() { window.WooliModalViewport.close(); $('#modal').classList.add('hidden'); }
   $('#modal-close').onclick = closeModal;
@@ -2300,7 +2307,9 @@
       eDrawingNew = false;
       // 如果线条够长，自动弹出文字输入框让用户填写
       if (eEditDim && Math.hypot(eEditDim.x2 - eEditDim.x1, eEditDim.y2 - eEditDim.y1) > 3 / eScale) {
-        editDimText(eEditDim);
+        // Finish the canvas before opening the keyboard; do not repaint it behind the sheet.
+        eDragMode=null;eDragData=null;updateEditorButtons();renderEditor();
+        editDimText(eEditDim);return;
       } else {
         eEditDim = null; eEditDimIsNew = false;
       }
@@ -2471,11 +2480,10 @@
         <label>端点样式（可选，覆盖全局设置）</label>
         <div class="ep-picker" id="ep-picker">${epBtns}</div>
       </div>
-    `, `<button class="btn-secondary" id="ed-cancel">取消</button><button class="btn-primary" id="ed-ok">确定</button>`);
+    `, `<button class="btn-secondary" id="ed-cancel">取消</button><button class="btn-primary" id="ed-ok">确定</button>`,{input:'#ed-text'});
     $('#ed-bg-transparency').oninput=e=>{$('#ed-bg-transparency-value').textContent=e.target.value+'%';};
     $('#ed-line-transparency').oninput=e=>{$('#ed-line-transparency-value').textContent=e.target.value+'%';};
     const edInp = $('#ed-text');
-    $('#modal-input-slot').appendChild(edInp.parentElement);$('#modal-input-slot').classList.remove('hidden');
     window.WooliModalViewport.focus(edInp,true);
     // 端点样式选择（实时预览）
     $$('.ep-btn', $('#ep-picker')).forEach(b => {
@@ -2522,7 +2530,7 @@
     const cornerRadius = label.cornerRadius ?? st.labelCornerRadius ?? 8;
     const fontSize = label.fontSize != null ? label.fontSize : (st.labelFontSize || st.fontSize || 7);
     modal('编辑标签', `
-      <div class="form-group"><textarea id="el-text" placeholder="输入标签内容（可多行）" rows="3" style="font-size:16px;">${esc(label.text)}</textarea></div>
+      <div class="form-group"><textarea id="el-text" placeholder="输入标签内容（可多行）" rows="2" style="font-size:16px;">${esc(label.text)}</textarea></div>
       <div class="form-group">
         <label>字体大小 <span id="el-fs-val">${fontSize}</span></label>
         <input type="range" id="el-fs" min="4" max="48" step="2" value="${fontSize}" style="width:100%;">
@@ -2543,8 +2551,7 @@
         <label>圆角 <span id="el-radius-val">${cornerRadius}</span>（0 为直角）</label>
         <input type="range" id="el-radius" min="0" max="40" step="1" value="${cornerRadius}" style="width:100%;">
       </div>
-    `, `<button class="btn-secondary" id="el-cancel">取消</button><button class="btn-primary" id="el-ok">保存</button>`);
-    $('#modal-input-slot').appendChild($('#el-text').parentElement);$('#modal-input-slot').classList.remove('hidden');
+    `, `<button class="btn-secondary" id="el-cancel">取消</button><button class="btn-primary" id="el-ok">保存</button>`,{input:'#el-text'});
     window.WooliModalViewport.focus($('#el-text'));
     $('#el-fs').oninput = e => { $('#el-fs-val').textContent = e.target.value; };
     $('#el-bgop').oninput = e => { $('#el-bgop-val').textContent = e.target.value + '%'; };
