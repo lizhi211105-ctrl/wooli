@@ -1,0 +1,81 @@
+#page-client-detail>.detail-tabs,#page-client-detail>.detail-section{display:none!important}
+#page-client-detail #cd-title{font-size:21px;position:absolute;left:56px;right:56px;text-align:center;pointer-events:none}
+#page-client-detail #cd-menu{visibility:hidden}
+#page-client-detail>.page-header{position:relative;flex-shrink:0;background:var(--surface);border-bottom:1px solid var(--border)}
+.survey{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px 12px 24px;background:var(--surface);color:var(--text);font-size:15px}
+.survey-card{border:1px solid var(--border);border-radius:14px;padding:12px;margin-bottom:14px;background:var(--surface)}
+.survey-card-head{display:flex;align-items:center;gap:8px;justify-content:space-between;margin:-12px -12px 12px;padding:10px 12px;border-radius:14px 14px 0 0;background:var(--surface-2,#F6F0E8)}
+.survey-card h2,.survey-dialog h2{font-size:18px;line-height:1.4;margin:0;color:var(--primary-dark)}
+.survey h3{font-size:16px;margin:12px 0 8px;color:var(--primary-dark)}
+.survey-card-head small{color:var(--text-2);font-size:12px;white-space:nowrap}
+.survey input,.survey textarea,.survey select,.survey-dialog input,.survey-dialog textarea,.survey-dialog select{font:inherit;font-size:16px;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:9px;min-width:0;max-width:100%;width:100%;box-sizing:border-box}
+.survey textarea,.survey-dialog textarea{resize:vertical;line-height:1.55;white-space:pre-wrap}
+.survey input[type=checkbox],.survey-dialog input[type=checkbox]{width:20px;height:20px;flex:0 0 20px;accent-color:var(--primary);padding:0}
+.survey-field{display:flex;flex-direction:column;gap:6px;margin:0 0 12px;min-width:0}
+.survey-field>span{font-size:14px;color:var(--text)}
+.survey-list-row{display:flex;gap:8px;align-items:center;margin:8px 0}
+.survey button,.survey-dialog button{font:inherit;cursor:pointer;color:var(--primary-dark);touch-action:manipulation}
+.survey-add{display:block;width:100%;padding:9px 12px;min-height:40px;background:var(--surface);border:1px solid var(--primary);border-radius:8px;text-align:center}
+.survey-remove{background:transparent;border:0;flex:0 0 30px;width:30px;min-height:36px;font-size:24px!important;color:var(--text-2)!important}
+.survey-member{margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.survey-check{display:flex;align-items:center;gap:7px;font-size:14px;min-height:34px;cursor:pointer}
+.survey-choices{display:flex;flex-wrap:wrap;gap:6px 16px}
+.survey-pref{padding:0 0 14px;margin:0 0 12px;border:0;border-bottom:1px solid var(--border);min-width:0}
+.survey-pref:last-child{margin:0;border:0;padding:0}
+.survey-pref legend{padding:0;font-size:15px;font-weight:600;color:var(--text)}
+.survey-voice-area{position:relative;flex:1;min-width:0}
+.survey-voice-area textarea{padding-right:46px;min-height:86px}
+.survey-voice{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:6px 10px;background:var(--surface);border:1px solid var(--primary);border-radius:20px;white-space:nowrap;font-size:13px!important}
+.survey-voice svg{width:18px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;flex-shrink:0}
+.survey-voice-area>.survey-voice{position:absolute;bottom:8px;right:6px;border:0;background:transparent;min-width:36px;padding:6px}
+.survey-req{display:flex;gap:7px;align-items:flex-start;margin-bottom:12px}
+.survey-req>span{width:20px;padding-top:10px;flex-shrink:0}
+.survey-notes textarea{margin-bottom:8px}
+.survey-room{border:1px solid var(--border);border-radius:9px;margin-bottom:10px;overflow:hidden}
+.survey-room>summary{font-weight:600;padding:12px;cursor:pointer;background:var(--surface-2);list-style-position:inside}
+.survey-room small{font-weight:400;color:var(--text-2);margin-left:10px}
+.survey-item,.survey-inventory-head{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.6fr) minmax(0,1fr) 24px;gap:5px;padding:8px 6px;align-items:start}
+.survey-item{border-bottom:1px solid var(--border)}
+.survey-item input,.survey-item textarea{padding:7px 5px;font-size:14px}
+.survey-item .survey-remove{width:24px;font-size:19px!important}
+.survey-inventory-head{font-size:12px;color:var(--text-2)}
+.survey-room>.survey-add{margin:8px;width:calc(100% - 16px)}
+.survey-dim-link{display:flex;align-items:center;gap:12px;justify-content:space-between}
+.survey-dim-link>span{overflow-wrap:anywhere}
+.survey-dim-link .survey-add{width:auto;flex-shrink:0}
+.survey-file{display:flex;align-items:center;gap:7px;background:var(--surface-2);padding:10px 7px;border-radius:8px;margin-top:10px;font-size:13px}
+.survey-file>span:not(.survey-file-kind){flex:1;min-width:0;overflow-wrap:anywhere}
+.survey-file-kind{color:var(--primary-dark);font-size:12px;font-weight:600}
+.survey-file button{border:0;background:transparent;padding:6px 2px;flex-shrink:0;text-decoration:underline;font-size:12px}
+.survey-formula{background:var(--surface-2);padding:10px;margin:6px 0 18px;border-radius:8px;font-size:14px;overflow-wrap:anywhere}
+.survey-other-fees{border:1px solid var(--border);border-radius:10px;padding:10px;margin:12px 0}
+.survey-other-fees .survey-card-head{margin:0 0 10px;padding:0;background:transparent}
+.survey-other-fees h3{margin:0}
+.survey-extra{display:grid;grid-template-columns:20px minmax(0,1.5fr) minmax(0,.7fr) 24px;gap:7px;align-items:center;margin-bottom:10px}
+.survey-extra input{padding:8px 5px;font-size:14px}
+.survey-extra input:disabled{opacity:.45;background:var(--surface-2)}
+.survey-extra .survey-remove{width:24px}
+.survey-other-fees>.survey-add{border:0;font-weight:600}
+.survey-paid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.survey-fee-summary{background:var(--surface-2);border-radius:10px;padding:4px 12px}
+.survey-fee-summary>div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;padding:13px 0;color:var(--primary-dark)}
+.survey-fee-summary>div+div{border-top:1px solid var(--border);font-weight:600}
+.survey-fee-summary strong{font-size:18px;overflow-wrap:anywhere}
+.survey-generate{display:block;width:100%;min-height:48px;border:0;border-radius:9px;background:var(--primary);color:#FFF!important;font-size:17px!important;font-weight:600;margin-top:16px}
+.survey-generate:disabled{opacity:.6}
+.survey-inline-status{font-size:13px;line-height:1.5;color:var(--text-2);margin-top:8px;overflow-wrap:anywhere}
+.survey-inline-status:empty{display:none}
+.survey-error{color:var(--danger,#A34B38)}
+.survey-dialog{width:min(460px,calc(100vw - 24px));max-height:calc(100dvh - 32px);margin:auto;padding:0;border:1px solid var(--border);border-radius:14px;background:var(--surface);color:var(--text);font-size:16px;overflow:auto}
+.survey-dialog::backdrop{background:rgba(50,35,25,.38)}
+.survey-dialog>header{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--border)}
+.survey-dialog>header button{border:0;background:none;font-size:26px}
+.survey-dialog-body{padding:16px}
+.survey-dialog textarea{margin-top:10px;display:block}
+.survey-dialog footer{display:flex;gap:10px;padding:12px 16px;border-top:1px solid var(--border);position:sticky;bottom:0;background:var(--surface)}
+.survey-dialog footer button,.survey-dialog figcaption button{flex:1;border:1px solid var(--primary);border-radius:8px;padding:10px;background:var(--surface)}
+.survey-dialog footer button:last-child,.survey-dialog figcaption button{background:var(--primary);color:#FFF}
+.survey-dialog figure{margin:0 0 18px}
+.survey-dialog figure img{width:100%;display:block;border:1px solid var(--border)}
+.survey-dialog figcaption button{width:100%;margin-top:8px}
+.survey-review-item{border-bottom:1px solid var(--border);padding-bottom:12px;margin-bottom:16px}

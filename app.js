@@ -3781,11 +3781,34 @@
     activeTab = 'reqs';
     const c = DB.clients.find(x => x.id === id);
     ensureFiles(c);
-    $('#cd-title').textContent = c.name;
+    $('#cd-title').textContent = '预采需求单';
     showPage('page-client-detail');
     $$('.detail-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === 'reqs'));
     $$('.detail-section').forEach(s => s.classList.toggle('active', s.id === 'tab-reqs'));
-    renderReqs(c); renderItems(c); renderFiles(c);
+    window.WooliSurvey.open({client:c,save:saveDB,onName:name=>{const label=document.querySelector('#survey-form .survey-dim-link>span');if(label)label.textContent=name;},startDimensions:startSurveyDimensions,syncDimensions:syncSurveyDimensions,previewFile,downloadFile});
+  }
+  // Archive-owned integration: existing annotation UI and export commands are unchanged.
+  const surveyPdfJobs=new Map();
+  function startSurveyDimensions(c){
+    const survey=window.WooliSurveyCore.ensure(c);
+    let project=DB.projects.find(p=>p.id===survey.dimensionProjectId);
+    if(!project){project={id:uid(),name:c.name,createdAt:new Date().toISOString(),images:[],surveyClientId:c.id};DB.projects.unshift(project);survey.dimensionProjectId=project.id;}
+    saveDB();openProject(project.id);
+  }
+  async function syncSurveyDimensions(c){
+    const survey=window.WooliSurveyCore.ensure(c),project=DB.projects.find(p=>p.id===survey.dimensionProjectId);
+    if(!project?.images?.length)return;
+    const raw=JSON.stringify(project.images);let hash=2166136261;for(let i=0;i<raw.length;i++)hash=Math.imul(hash^raw.charCodeAt(i),16777619);const signature=raw.length+':'+(hash>>>0);
+    const files=ensureFiles(c).dims;
+    const existing=files.find(f=>f.surveyProjectId===project.id);
+    if(existing?.surveySignature===signature){const name=(c.name||project.name)+'-尺寸.pdf';if(existing.name!==name){existing.name=name;await saveDB();}return;}
+    if(surveyPdfJobs.has(c.id)){await surveyPdfJobs.get(c.id);return syncSurveyDimensions(c);}
+    const job=(async()=>{
+      const dataUrl=await buildPdfBlob(project.images,{output:'dataurlstring'});
+      const file={id:existing?.id||uid(),name:(c.name||project.name)+'-尺寸.pdf',isPdf:true,dataUrl,surveyProjectId:project.id,surveySignature:signature};
+      const idx=files.findIndex(f=>f.surveyProjectId===project.id);if(idx>=0)files[idx]=file;else files.push(file);
+      await saveDB();
+    })();surveyPdfJobs.set(c.id,job);try{await job;}finally{surveyPdfJobs.delete(c.id);}
   }
   $$('.detail-tab').forEach(t => t.onclick = () => {
     activeTab = t.dataset.tab;
