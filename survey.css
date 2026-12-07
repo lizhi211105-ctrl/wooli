@@ -1,26 +1,26 @@
 #page-client-detail>.detail-tabs,#page-client-detail>.detail-section{display:none!important}
-#page-client-detail #cd-title{font-size:21px;position:absolute;left:56px;right:56px;text-align:center;pointer-events:none}
+#page-client-detail #cd-title{font-size:21px;position:absolute;left:56px;right:56px;text-align:center;padding:0;margin:0;pointer-events:none}
 #page-client-detail #cd-menu{visibility:hidden}
 #page-client-detail>.page-header{position:relative;flex-shrink:0;background:var(--surface);border-bottom:1px solid var(--border)}
-.survey{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px 12px 24px;background:var(--surface);color:var(--text);font-size:15px}
-.survey-card{border:1px solid var(--border);border-radius:14px;padding:12px;margin-bottom:14px;background:var(--surface)}
-.survey-card-head{display:flex;align-items:center;gap:8px;justify-content:space-between;margin:-12px -12px 12px;padding:10px 12px;border-radius:14px 14px 0 0;background:var(--surface-2,#F6F0E8)}
-.survey-card h2,.survey-dialog h2{font-size:18px;line-height:1.4;margin:0;color:var(--primary-dark)}
-.survey h3{font-size:16px;margin:12px 0 8px;color:var(--primary-dark)}
+.survey{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:16px 14px 30px;background:var(--surface);color:var(--text);font-size:16px}
+.survey-card{border:1px solid var(--border);border-radius:10px;padding:20px 14px;margin-bottom:16px;background:var(--surface)}
+.survey-card-head{display:flex;align-items:center;gap:8px;justify-content:space-between;margin:0 0 22px;padding:0;border-radius:0;background:transparent}
+.survey-card h2,.survey-dialog h2{font-size:18px;line-height:1.5;margin:0;color:var(--text)}
+.survey h3{font-size:16px;margin:22px 0 12px;color:var(--primary-dark)}
 .survey-card-head small{color:var(--text-2);font-size:12px;white-space:nowrap}
-.survey input,.survey textarea,.survey select,.survey-dialog input,.survey-dialog textarea,.survey-dialog select{font:inherit;font-size:16px;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:9px;min-width:0;max-width:100%;width:100%;box-sizing:border-box}
+.survey input,.survey textarea,.survey select,.survey-dialog input,.survey-dialog textarea,.survey-dialog select{font:inherit;font-size:16px;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:12px 10px;min-height:46px;min-width:0;max-width:100%;width:100%;box-sizing:border-box}
 .survey textarea,.survey-dialog textarea{resize:vertical;line-height:1.55;white-space:pre-wrap}
-.survey input[type=checkbox],.survey-dialog input[type=checkbox]{width:20px;height:20px;flex:0 0 20px;accent-color:var(--primary);padding:0}
-.survey-field{display:flex;flex-direction:column;gap:6px;margin:0 0 12px;min-width:0}
-.survey-field>span{font-size:14px;color:var(--text)}
-.survey-list-row{display:flex;gap:8px;align-items:center;margin:8px 0}
+.survey input[type=checkbox],.survey-dialog input[type=checkbox]{width:20px;height:20px;min-height:20px;flex:0 0 20px;accent-color:var(--primary);padding:0}
+.survey-field{display:flex;flex-direction:column;gap:9px;margin:0 0 20px;min-width:0}
+.survey-field>span{font-size:14px;color:var(--text-2);font-weight:500}
+.survey-list-row{display:flex;gap:10px;align-items:center;margin:12px 0}
 .survey button,.survey-dialog button{font:inherit;cursor:pointer;color:var(--primary-dark);touch-action:manipulation}
-.survey-add{display:block;width:100%;padding:9px 12px;min-height:40px;background:var(--surface);border:1px solid var(--primary);border-radius:8px;text-align:center}
+.survey-add{display:block;width:100%;padding:12px 14px;min-height:46px;background:var(--surface);border:1px solid var(--primary);border-radius:8px;text-align:center}
 .survey-remove{background:transparent;border:0;flex:0 0 30px;width:30px;min-height:36px;font-size:24px!important;color:var(--text-2)!important}
-.survey-member{margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.survey-member{margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--border)}
 .survey-check{display:flex;align-items:center;gap:7px;font-size:14px;min-height:34px;cursor:pointer}
-.survey-choices{display:flex;flex-wrap:wrap;gap:6px 16px}
-.survey-pref{padding:0 0 14px;margin:0 0 12px;border:0;border-bottom:1px solid var(--border);min-width:0}
+.survey-choices{display:flex;flex-wrap:wrap;gap:10px 18px}
+.survey-pref{padding:0 0 20px;margin:0 0 20px;border:0;border-bottom:1px solid var(--border);min-width:0}
 .survey-pref:last-child{margin:0;border:0;padding:0}
 .survey-pref legend{padding:0;font-size:15px;font-weight:600;color:var(--text)}
 .survey-voice-area{position:relative;flex:1;min-width:0}
@@ -81,12 +81,12 @@
 .survey-review-item{border-bottom:1px solid var(--border);padding-bottom:12px;margin-bottom:16px}
 
 /* Native iOS date controls must stay within the same column as other fields. */
-.survey-field input[type="date"]{display:block;width:100%;min-width:0;max-width:100%;min-height:42px;-webkit-appearance:none;appearance:none;text-align:left;padding:9px;overflow:hidden}
+.survey-field input[type="date"]{display:block;width:100%;min-width:0;max-width:100%;min-height:46px;-webkit-appearance:none;appearance:none;text-align:left;padding:12px 10px;overflow:hidden}
 .survey-field input[type="date"]::-webkit-date-and-time-value{min-height:22px;text-align:left;margin:0}
 .survey-card-head>h2{flex:1;min-width:0}
 .survey-card-head>.survey-voice{margin-left:auto}
 .survey-inventory{padding:0;overflow:hidden}
-.survey-inventory>summary{margin:0;border-radius:14px;padding:13px 12px;cursor:pointer;list-style:none;background:var(--surface);min-height:60px}
+.survey-inventory>summary{margin:0;border-radius:10px;padding:18px 14px;cursor:pointer;list-style:none;background:var(--surface);min-height:60px}
 .survey-inventory>summary::-webkit-details-marker{display:none}
 .survey-inventory-actions{display:flex;align-items:center;gap:10px;margin-left:auto}
 .survey-fold{font-size:22px;color:var(--text-2);transition:transform .15s}
@@ -116,3 +116,11 @@
 .survey-item textarea{resize:none;overflow-y:auto}
 .survey-room-plus{display:flex;align-items:center;justify-content:center;padding:0!important}
 .survey-room-plus svg{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+
+/* Keep the survey form aligned with the bill form without changing dense item rows. */
+.survey select{appearance:none;-webkit-appearance:none;background-color:var(--surface-2);color:var(--primary-dark);padding-right:34px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='m1 1 5 5 5-5' stroke='%237b3f23' fill='none'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}
+.survey-inventory{padding:0}
+.survey-inventory-content{padding:0 14px 16px}
+.survey-extra input{min-height:42px}
+.survey-item input,.survey-item textarea{height:36px;min-height:36px}
+.survey-card-head>small{font-size:13px}
