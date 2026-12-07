@@ -4,3 +4,5 @@ html{scroll-behavior:auto}body{background:#fff}.sidebar{position:static;width:10
 .sidebar{justify-content:space-between;align-items:center;padding:12px 14px;margin-bottom:16px;gap:12px}.sidebar #newBtn{margin:0;font-size:14px;min-height:40px;padding:8px 14px;white-space:nowrap}.sidebar #historyBtn{margin:0}main>header,.page-heading{display:none!important}
 
 #toast{display:none!important}
+
+.archive-info{padding:10px 12px;border-radius:8px;background:#F6F0E8;color:#7B3F23;font-size:13px;line-height:1.6;margin:0 0 14px}.archive-info[hidden]{display:none}

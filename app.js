@@ -236,22 +236,53 @@
     b.classList.add('active');
     showPage(b.dataset.page);
   });
-  let settlementTimer;
+  let settlementTimer,settlementReady=false,settlementSelection=null;
+  const settlementSessions=new Map();
   function loadSettlement(){
-    const frame=$('#settlement-frame'),status=$('#settlement-status');
-    status.hidden=false;$('#settlement-message').textContent='正在加载费用结算…';
-    clearTimeout(settlementTimer);
-    frame.onload=()=>{
-      try{if(frame.contentDocument?.getElementById('project')){clearTimeout(settlementTimer);status.hidden=true;}}catch{}
-    };
+    const frame=$('#settlement-frame'),status=$('#settlement-status');settlementReady=false;
+    status.hidden=false;$('#settlement-message').textContent='正在加载费用结算…';clearTimeout(settlementTimer);
     frame.onerror=()=>{$('#settlement-message').textContent='结算暂未加载，请重试';};
     frame.src='billing/index.html';
     settlementTimer=setTimeout(()=>{if(!status.hidden)$('#settlement-message').textContent='结算加载较慢，请检查联网或重新加载';},12000);
   }
   $('#settlement-retry').onclick=loadSettlement;
-  function openSettlement(){
-    if(!$('#settlement-frame').getAttribute('src'))loadSettlement();
+  function sendSettlement(){
+    if(!settlementReady||!settlementSelection)return;
+    const client=DB.clients.find(c=>c.id===settlementSelection.clientId);
+    const payload=client?{draft:client.survey?.settlementDraft||null,prefill:window.WooliSurveyCore.billingPrefill(client)}:{};
+    $('#settlement-frame').contentWindow.postMessage({type:'WOOLI_OPEN_SETTLEMENT',...settlementSelection,...payload},location.origin==='null'?'*':location.origin);
   }
+  function enterSettlement(clientId){
+    settlementSelection={clientId:clientId||null,sessionId:uid()};settlementSessions.set(settlementSelection.sessionId,clientId||null);
+    $('#settlement-projects').hidden=true;$('#settlement-bill').hidden=false;$('#settlement-back').hidden=false;
+    const c=DB.clients.find(c=>c.id===clientId);$('#settlement-title').textContent=c?.name||'费用结算';$('#settlement-reimport').hidden=!c;
+    if(!$('#settlement-frame').getAttribute('src'))loadSettlement();else sendSettlement();
+  }
+  function openSettlement(){
+    $('#settlement-projects').hidden=false;$('#settlement-bill').hidden=true;$('#settlement-status').hidden=true;$('#settlement-back').hidden=true;$('#settlement-reimport').hidden=true;$('#settlement-title').textContent='费用结算';
+    const list=$('#settlement-project-list');list.innerHTML=DB.clients.map(c=>'<button type="button" class="settlement-project" data-client="'+esc(c.id)+'"><strong>'+esc(c.name)+'</strong><span>'+esc(c.survey?.type||'预采项目')+(c.survey?.settlementDraft?' · 继续结算':' · 进入结算')+'</span><b aria-hidden="true">›</b></button>').join('')||'<p class="settlement-empty">建档后，对应的结算项目会显示在这里。</p>';
+    $$('[data-client]',list).forEach(b=>b.onclick=()=>enterSettlement(b.dataset.client));
+  }
+  $('#settlement-back').onclick=openSettlement;$('#settlement-independent').onclick=()=>enterSettlement(null);
+  $('#settlement-import').onclick=()=>{
+    const body=DB.clients.map(c=>'<button type="button" class="list-btn" data-import-client="'+esc(c.id)+'">'+esc(c.name)+'</button>').join('')||'<p>请先建立档案。</p>';
+    modal('引入档案',body,'<button class="btn-secondary" id="settlement-import-close">取消</button>');$('#settlement-import-close').onclick=closeModal;
+    $$('[data-import-client]').forEach(b=>b.onclick=()=>{closeModal();enterSettlement(b.dataset.importClient);});
+  };
+  $('#settlement-reimport').onclick=()=>{
+    const c=DB.clients.find(c=>c.id===settlementSelection?.clientId);if(!c)return;
+    modal('重新引入档案','<p>将沿用当前档案的名称、类型、人数、单价、其他费用与已付款。已填实际工时和物料保留。</p>','<button class="btn-secondary" id="reimport-cancel">取消</button><button class="btn-primary" id="reimport-ok">确认引入</button>');
+    $('#reimport-cancel').onclick=closeModal;$('#reimport-ok').onclick=()=>{closeModal();$('#settlement-frame').contentWindow.postMessage({type:'WOOLI_REIMPORT_SETTLEMENT',...settlementSelection,prefill:window.WooliSurveyCore.billingPrefill(c)},location.origin==='null'?'*':location.origin);};
+  };
+  window.addEventListener('message',event=>{
+    const frame=$('#settlement-frame');if(event.source!==frame.contentWindow||event.origin!==location.origin)return;
+    const data=event.data||{};
+    if(data.type==='WOOLI_SETTLEMENT_READY'){settlementReady=true;clearTimeout(settlementTimer);$('#settlement-status').hidden=true;sendSettlement();}
+    if(data.type==='WOOLI_SETTLEMENT_SAVED'&&settlementSessions.get(data.sessionId)===data.clientId&&data.clientId){
+      const c=DB.clients.find(c=>c.id===data.clientId);if(!c||!Array.isArray(data.draft?.labor)||!Array.isArray(data.draft?.materials)||!Array.isArray(data.draft?.extras))return;
+      window.WooliSurveyCore.ensure(c).settlementDraft=data.draft;saveDB();
+    }
+  });
   function goBack(target) { showPage(target); }
 
   // ─── 弹窗 ───
@@ -3696,6 +3727,7 @@
   $('#cli-search').oninput = () => { if (cliSelectMode) { cliSelectMode = false; cliSelected.clear(); $('#cli-select-toggle').classList.remove('primary-icon'); } renderClients(); };
 
   function renderClients() {
+    let changed=false;for(const c of DB.clients){const before=c.survey?.dimensionProjectId,old=DB.projects.find(p=>p.id===before),name=old?.name;const p=ensureSurveyProject(c);if(before!==p.id||name!==p.name)changed=true;}if(changed)saveDB();
     const grid = $('#client-grid');
     const empty = $('#clients-empty');
     const kw = $('#cli-search').value.trim().toLowerCase();
@@ -3759,7 +3791,7 @@
         ],
         files: { dims: [], plans: [], maps: [], images: [] }
       });
-      saveDB(); closeModal(); renderClients();
+      ensureSurveyProject(DB.clients[0]);saveDB();closeModal();renderClients();openClient(DB.clients[0].id);
     };
   };
 
@@ -3789,12 +3821,13 @@
   }
   // Archive-owned integration: existing annotation UI and export commands are unchanged.
   const surveyPdfJobs=new Map();
-  function startSurveyDimensions(c){
+  function ensureSurveyProject(c){
     const survey=window.WooliSurveyCore.ensure(c);
     let project=DB.projects.find(p=>p.id===survey.dimensionProjectId);
     if(!project){project={id:uid(),name:c.name,createdAt:new Date().toISOString(),images:[],surveyClientId:c.id};DB.projects.unshift(project);survey.dimensionProjectId=project.id;}
-    saveDB();openProject(project.id);
+    if(project.surveyClientId===c.id)project.name=c.name;return project;
   }
+  function startSurveyDimensions(c){const project=ensureSurveyProject(c);saveDB();openProject(project.id);}
   async function syncSurveyDimensions(c){
     const survey=window.WooliSurveyCore.ensure(c),project=DB.projects.find(p=>p.id===survey.dimensionProjectId);
     if(!project?.images?.length)return;

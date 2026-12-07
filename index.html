@@ -20,7 +20,7 @@
       window.addEventListener('unhandledrejection',function(e){record('promise',e.reason&&e.reason.message||e.reason);});
     })();
   </script>
-  <link rel="stylesheet" href="style.2026120701.css">
+  <link rel="stylesheet" href="style.2026120703.css">
   <script src="jspdf.umd.min.js"></script>
   <script src="xlsx.full.min.js"></script>
   <link rel="stylesheet" href="survey.css">
@@ -34,7 +34,7 @@
     <div class="status-bar"></div>
 
     <!-- ========== 第一页：尺寸标注·项目网格 ========== -->
-    <section id="page-projects" class="page active">
+    <section id="page-projects" class="page">
       <header class="page-header plain">
         <button id="proj-select-toggle" class="icon-btn">☑</button>
         <h1>尺寸标注</h1>
@@ -196,7 +196,7 @@
     </div>
 
     <!-- ========== 第二页：客户档案 ========== -->
-    <section id="page-clients" class="page">
+    <section id="page-clients" class="page active">
       <header class="page-header plain">
         <button id="cli-select-toggle" class="icon-btn">☑</button>
         <h1>客户档案</h1>
@@ -305,8 +305,8 @@
     </section>
 
     <section id="page-settlement" class="page">
-      <header class="page-header plain"><h1>费用结算</h1></header>
-      <div class="settlement-content"><iframe id="settlement-frame" title="WOOLI 费用结算" allow="clipboard-write; web-share" referrerpolicy="same-origin"></iframe><div id="settlement-status" role="status" hidden><p id="settlement-message">正在加载费用结算…</p><button type="button" id="settlement-retry" class="btn-secondary">重新加载结算</button></div></div>
+      <header class="page-header plain settlement-header"><button type="button" id="settlement-back" class="back-btn" hidden aria-label="返回结算项目">‹</button><h1 id="settlement-title">费用结算</h1><button type="button" id="settlement-reimport" class="text-btn" hidden>引入档案</button></header>
+      <div id="settlement-projects"><div class="settlement-actions"><button type="button" id="settlement-import" class="tool-btn">引入档案</button><button type="button" id="settlement-independent" class="tool-btn">独立账单</button></div><div id="settlement-project-list"></div></div><div id="settlement-bill" class="settlement-content" hidden><iframe id="settlement-frame" title="WOOLI 费用结算" allow="clipboard-write; web-share" referrerpolicy="same-origin"></iframe><div id="settlement-status" role="status" hidden><p id="settlement-message">正在加载费用结算…</p><button type="button" id="settlement-retry" class="btn-secondary">重新加载结算</button></div></div>
     </section>
 
     <!-- ========== 第四页：我的 ========== -->
@@ -415,13 +415,13 @@
 
     <!-- 底部导航 -->
     <nav class="tab-bar">
-      <button class="tab-btn active" data-page="page-projects">
-        <span class="tab-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 6v12M21 6v12M7 6v4M11 6v4M15 6v4"/></svg></span>
-        <span class="tab-label">标注</span>
-      </button>
-      <button class="tab-btn" data-page="page-clients">
+      <button class="tab-btn active" data-page="page-clients">
         <span class="tab-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h5"/></svg></span>
         <span class="tab-label">档案</span>
+      </button>
+      <button class="tab-btn" data-page="page-projects">
+        <span class="tab-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 6v12M21 6v12M7 6v4M11 6v4M15 6v4"/></svg></span>
+        <span class="tab-label">标注</span>
       </button>
       <button class="tab-btn" data-page="page-settlement">
         <span class="tab-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z"/><path d="M9 7h6M9 11h6M9 15h2M14 15h1"/></svg></span>
@@ -492,7 +492,7 @@
   <script src="keyboard-modal.js"></script>
   <script src="survey-core.js"></script>
   <script src="survey-ui.js"></script>
-  <script src="app.2026120701.js"></script>
+  <script src="app.2026120703.js"></script>
   <script src="pwa-client.js"></script>
 </body>
 </html>

@@ -27,5 +27,9 @@ function imageSections(c){const s=ensure(c),sections=[];sections.push({title:'�
  const inventory=c.inventory.flatMap(room=>room.items.filter(x=>x.name?.trim()).map(it=>[room.name,[it.name,it.qty!==''&&it.qty!=null?'数量：'+it.qty+(it.unit||''):'',it.note?'备注：'+it.note:''].filter(Boolean).join('　')]));if(inventory.length)sections.push({title:'物品记录',rows:inventory});if(c.files.dims.length)sections.push({title:'尺寸记录',rows:c.files.dims.map(f=>['附件',f.name||'尺寸文件'])});
  const calc=calculate(s.fees);const rows=[['人数 / 人',s.fees.people||'—'],['预估时长 / 小时',s.fees.hours||'—'],['小时单价 / 元',String(s.fees.rate??'')],...s.fees.extras.filter(x=>x.enabled).map(x=>[x.name||'其他费用',String(nonnegative(x.amount))]),['已付预采费 / 元',String(nonnegative(s.fees.prepayment))],['已付定金 / 元',String(nonnegative(s.fees.deposit))]];if(calc)rows.push(['预估总费用',rangeText(calc.min,calc.max)],['预估待付',rangeText(calc.dueMin,calc.dueMax)]);sections.push({title:'费用情况（预估）',rows});return sections;
 }
-const api={rooms,types,preferenceGroups,today,ensure,hoursRange,calculate,rangeText,chineseNumber,parseItems,parseHousehold,applyHousehold,imageSections};if(typeof module==='object'&&module.exports)module.exports=api;else root.WooliSurveyCore=Object.freeze(api);
+function billingPrefill(c){
+ const s=ensure(c),f=s.fees,h=hoursRange(f.hours);
+ return {project:c.name||'',type:s.type,labor:[{rate:f.rate??119,people:f.people??'',start:'09:30',end:'18:00',break:30,mode:'manual',hours:h&&h.min===h.max&&String(f.hours).trim()?h.min:''}],extras:f.extras.map(x=>({...x})),deposit:f.deposit??0,prepayment:f.prepayment??99,archiveEstimateHours:String(f.hours||''),archiveDate:s.date,sourceClientId:c.id};
+}
+const api={rooms,types,preferenceGroups,today,ensure,hoursRange,calculate,rangeText,chineseNumber,parseItems,parseHousehold,applyHousehold,imageSections,billingPrefill};if(typeof module==='object'&&module.exports)module.exports=api;else root.WooliSurveyCore=Object.freeze(api);
 })(typeof window==='undefined'?globalThis:window);

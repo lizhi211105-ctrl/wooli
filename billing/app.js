@@ -12,16 +12,17 @@ migrate(state);state.dateAutomatic??=state.date===today();if(state.dateAutomatic
 const previousMaterialPrices={'植绒衣架':3.9,'鹅形反向裤架':4.2,'可调节裙裤夹':4.5};
 for(const item of state.materials){if(!item.custom&&num(item.qty)===0&&Number(item.price)===previousMaterialPrices[item.name])item.price=catalog.find(row=>row[0]===item.name)[1];}
 let history=read('wooli-history-v1',[]);if(!Array.isArray(history))history=[];history=history.map(migrate);
+let archiveLink=null,archivePrefill=null;
 let blob=null,previewState=null,previewURL=null;
 function toast(){}
-function save(){try{localStorage.setItem('wooli-draft-v1',JSON.stringify(state));$('saveState').textContent='草稿已自动保存'}catch{$('saveState').textContent='未能保存，请及时下载账单'}}
+function save(){try{if(archiveLink){parent.postMessage({type:'WOOLI_SETTLEMENT_SAVED',...archiveLink,draft:structuredClone(state)},location.origin==='null'?'*':location.origin);}else localStorage.setItem('wooli-draft-v1',JSON.stringify(state));$('saveState').textContent='草稿已自动保存'}catch{$('saveState').textContent='未能保存，请及时下载账单'}}
 function update(){const c=calculate(state);$('summaryLines').innerHTML=`<div><span>工时费用</span><b>¥${money(c.laborTotal)}</b></div><div><span>其他费用</span><b>¥${money(c.extraTotal)}</b></div><div><span>收纳物料</span><b>¥${money(c.materialTotal)}</b></div><div class="divider"><span>费用总额</span><b>¥${money(c.total)}</b></div><div class="deduction"><span>额外优惠</span><b>− ¥${money(c.discount)}</b></div><div class="deduction"><span>已付预采费</span><b>− ¥${money(c.prepayment)}</b></div><div class="deduction"><span>已付定金</span><b>− ¥${money(c.deposit)}</b></div>`;$('balanceLabel').textContent=c.balance<0?'应退金额':c.balance===0&&c.total>0?'已结清 · 余额':'应付尾款';$('balance').textContent='¥'+money(Math.abs(c.balance));$('selectedCount').textContent=`已选 ${c.materials.length} 种`;
 document.querySelectorAll('[data-group-total]').forEach((el,i)=>{let g=c.labor[i];el.innerHTML=`<span class="${g.minutes<0?'error-inline':''}">${g.minutes<0?'请检查服务时间':g.minutes===0?'未填写时长，按0元计算':`${round(g.minutes/60)} 小时 × ${g.people||0} 人 = ${round(Math.max(0,g.minutes)/60*num(g.people))} 人时`}</span><strong>¥${money(g.amount)}</strong>`});
 document.querySelectorAll('[data-material-total]').forEach((el,i)=>{let g=state.materials[i];el.textContent=money(round(num(g.price)*num(g.qty)));el.closest('.material-row').classList.toggle('selected',num(g.qty)>0)});save()}
 function renderLabor(){$('laborList').innerHTML=state.labor.map((g,i)=>`<div class="labor-group"><div class="group-head"><span>第 ${i+1} 组服务</span><button class="icon" data-remove-labor="${i}" aria-label="删除第${i+1}组工时">×</button></div><div class="labor-top"><label>单价 / 元·小时<input type="number" min="0" step="0.01" inputmode="decimal" data-labor="${i}" data-key="rate" value="${esc(g.rate)}" aria-label="第${i+1}组单价"></label><label>服务人数<input type="number" min="1" step="1" inputmode="numeric" data-labor="${i}" data-key="people" value="${esc(g.people)}" aria-label="第${i+1}组人数"></label><label>时长方式<select data-labor="${i}" data-key="mode" aria-label="第${i+1}组时长方式"><option value="time" ${g.mode==='time'?'selected':''}>起止时间</option><option value="manual" ${g.mode==='manual'?'selected':''}>直接填小时</option></select></label></div>${g.mode==='manual'?`<label style="margin-top:13px">每人有效时长 / 小时<input type="number" min="0" step="0.01" data-labor="${i}" data-key="hours" value="${esc(g.hours)}" aria-label="第${i+1}组时长"></label>`:`<div class="time-fields"><label>开始时间<input type="time" data-labor="${i}" data-key="start" value="${esc(g.start)}" aria-label="第${i+1}组开始时间"></label><label>结束时间<input type="time" data-labor="${i}" data-key="end" value="${esc(g.end)}" aria-label="第${i+1}组结束时间"></label><label>休息 / 分钟<input type="number" min="0" step="1" data-labor="${i}" data-key="break" value="${esc(g.break)}" aria-label="第${i+1}组休息分钟"></label></div>`}<div class="group-total" data-group-total="${i}"></div></div>`).join('')}
 function renderExtras(){$('extrasList').innerHTML=state.extras.map((g,i)=>`<div class="extra-row"><input type="checkbox" data-extra="${i}" data-key="enabled" ${g.enabled?'checked':''} aria-label="启用${esc(g.name)}"><input data-extra="${i}" data-key="name" value="${esc(g.name)}" placeholder="费用名称" aria-label="其他费用名称"><input type="number" min="0" step="0.01" inputmode="decimal" data-extra="${i}" data-key="amount" value="${esc(g.amount)}" ${g.enabled?'':'disabled'} aria-label="${esc(g.name)}金额"><button class="icon" data-remove-extra="${i}" aria-label="删除${esc(g.name)}">×</button></div>`).join('')}
 function renderMaterials(){$('materialsList').innerHTML=state.materials.map((g,i)=>`<div class="material-row">${g.custom?`<input class="custom-name" data-material="${i}" data-key="name" value="${esc(g.name)}" placeholder="物料名称" aria-label="自定义物料名称">`:`<span class="name">${esc(g.name)}</span>`}<input type="number" min="0" step="0.01" inputmode="decimal" data-material="${i}" data-key="price" value="${esc(g.price)}" aria-label="${esc(g.name)}单价"><input type="number" min="0" step="1" inputmode="decimal" data-material="${i}" data-key="qty" value="${esc(Number(g.qty)===0?'':g.qty)}" aria-label="${esc(g.name)}数量"><span class="subtotal" data-material-total="${i}"></span>${g.custom?`<button class="icon" data-remove-material="${i}" aria-label="删除物料">×</button>`:'<span></span>'}</div>`).join('')}
-function render(){for(const k of ['project','date','discount','deposit','prepayment','note'])$(k).value=state[k]??'';renderTypes();renderLabor();renderExtras();renderMaterials();update();$('historyCount').textContent=history.length}
+function render(){paintArchiveInfo();for(const k of ['project','date','discount','deposit','prepayment','note'])$(k).value=state[k]??'';renderTypes();renderLabor();renderExtras();renderMaterials();update();$('historyCount').textContent=history.length}
 function renderTypes(){$('type').innerHTML=serviceTypes.map(t=>`<option value="${t}" ${state.type===t?'selected':''}>${t}</option>`).join('')}
 document.addEventListener('input',e=>{const el=e.target;if(el.id==='date')state.dateAutomatic=false;if(el.id==='type'){state.type=el.value;update();return}if(el.matches('[data-labor]')){state.labor[el.dataset.labor][el.dataset.key]=el.type==='checkbox'?el.checked:el.value;if(el.dataset.key==='mode')renderLabor()}else if(el.matches('[data-extra]')){state.extras[el.dataset.extra][el.dataset.key]=el.type==='checkbox'?el.checked:el.value;if(el.dataset.key==='enabled')renderExtras()}else if(el.matches('[data-material]'))state.materials[el.dataset.material][el.dataset.key]=el.value;else if(['project','date','discount','deposit','prepayment','note'].includes(el.id))state[el.id]=el.value;else return;update()});
 $('addLabor').onclick=()=>{state.labor.push(group());renderLabor();update()};$('addExtra').onclick=()=>{state.extras.push({name:'',amount:0,enabled:true});renderExtras();update();$('extrasList').lastElementChild.querySelector('input[data-key=name]').focus()};$('addMaterial').onclick=()=>{state.materials.push({name:'',price:0,qty:'',unit:'个',custom:true});renderMaterials();update();$('materialsList').lastElementChild.querySelector('input').focus()};
@@ -64,7 +65,30 @@ $('downloadBtn').onclick=async()=>{
 // A fresh automatically dated draft follows today when the page is reopened.
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&state.dateAutomatic&&state.date!==today()){state.date=today();$('date').value=state.date;save()}});
 
+function paintArchiveInfo(){
+ let info=$('archive-info');if(!info){info=document.createElement('p');info.id='archive-info';info.className='archive-info';$('basic').prepend(info);}
+ const range=archiveLink&&/[-–—~～至到]/.test(state.archiveEstimateHours||'');info.hidden=!range;info.textContent=range?'档案预估时长：'+state.archiveEstimateHours+'小时。结算时请填写本次实际工时。':'';
+}
+function clearBillPreview(){if($('billDialog').open)$('billDialog').close();if($('historyDialog').open)$('historyDialog').close();if(previewURL)URL.revokeObjectURL(previewURL);previewURL=null;previewState=null;blob=null;}
+window.addEventListener('message',event=>{
+ if(parent===window||event.source!==parent||event.origin!==location.origin)return;
+ const data=event.data||{};if(!['WOOLI_OPEN_SETTLEMENT','WOOLI_REIMPORT_SETTLEMENT'].includes(data.type)||typeof data.sessionId!=='string')return;
+ if(data.type==='WOOLI_OPEN_SETTLEMENT'){
+  clearBillPreview();archiveLink=data.clientId?{clientId:data.clientId,sessionId:data.sessionId}:null;archivePrefill=data.prefill?structuredClone(data.prefill):null;
+  if(archiveLink){const d=data.draft;state=d&&Array.isArray(d.labor)&&Array.isArray(d.materials)&&Array.isArray(d.extras)?structuredClone(d):Object.assign(blank(),archivePrefill||{});}
+  else{state=read('wooli-draft-v1',null)||blank();}
+  migrate(state);render();window.scrollTo({top:0,behavior:'auto'});
+ }else if(archiveLink&&data.clientId===archiveLink.clientId&&data.sessionId===archiveLink.sessionId&&data.prefill){
+  clearBillPreview();archivePrefill=structuredClone(data.prefill);const p=data.prefill;state.project=p.project;state.type=p.type;state.extras=structuredClone(p.extras);state.prepayment=p.prepayment;state.deposit=p.deposit;state.archiveEstimateHours=p.archiveEstimateHours;state.sourceClientId=p.sourceClientId;
+  if(state.labor[0]){state.labor[0].people=p.labor[0].people;state.labor[0].rate=p.labor[0].rate;}else state.labor=structuredClone(p.labor);
+  render();
+ }
+});
+const independentNewBill=$('newBtn').onclick;
+$('newBtn').onclick=()=>{if(!archiveLink){independentNewBill();return;}if(!confirm('新建会替换这个项目的当前结算草稿。需要保留的账单请先保存到历史，确定继续吗？'))return;clearBillPreview();state=Object.assign(blank(),structuredClone(archivePrefill||{}));render();window.scrollTo({top:0,behavior:'smooth'});};
+
 render();
+if(parent!==window)parent.postMessage({type:'WOOLI_SETTLEMENT_READY'},location.origin==='null'?'*':location.origin);
 
 // Match the parent app theme; keep each device's draft and history in local storage.
 function syncParentTheme(){try{document.body.classList.toggle('dark',parent.document.body.classList.contains('dark-mode'));}catch{}}

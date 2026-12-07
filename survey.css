@@ -79,3 +79,40 @@
 .survey-dialog figure img{width:100%;display:block;border:1px solid var(--border)}
 .survey-dialog figcaption button{width:100%;margin-top:8px}
 .survey-review-item{border-bottom:1px solid var(--border);padding-bottom:12px;margin-bottom:16px}
+
+/* Native iOS date controls must stay within the same column as other fields. */
+.survey-field input[type="date"]{display:block;width:100%;min-width:0;max-width:100%;min-height:42px;-webkit-appearance:none;appearance:none;text-align:left;padding:9px;overflow:hidden}
+.survey-field input[type="date"]::-webkit-date-and-time-value{min-height:22px;text-align:left;margin:0}
+.survey-card-head>h2{flex:1;min-width:0}
+.survey-card-head>.survey-voice{margin-left:auto}
+.survey-inventory{padding:0;overflow:hidden}
+.survey-inventory>summary{margin:0;border-radius:14px;padding:13px 12px;cursor:pointer;list-style:none;background:var(--surface);min-height:60px}
+.survey-inventory>summary::-webkit-details-marker{display:none}
+.survey-inventory-actions{display:flex;align-items:center;gap:10px;margin-left:auto}
+.survey-fold{font-size:22px;color:var(--text-2);transition:transform .15s}
+.survey-inventory[open]>summary .survey-fold{transform:rotate(180deg)}
+.survey-inventory-content{padding:0 12px 12px}
+.survey-room{background:var(--surface);border-radius:14px;margin-bottom:12px}
+.survey-room>summary{display:flex;align-items:center;justify-content:space-between;list-style:none;background:var(--surface);padding:12px;font-size:17px}
+.survey-room>summary::-webkit-details-marker{display:none}
+.survey-room-plus{width:32px;height:32px;border-radius:50%;border:0;background:var(--surface-2);color:var(--primary-dark);font-size:26px!important;line-height:1;flex-shrink:0}
+.survey-room small{font-size:13px;font-weight:400}
+.survey-room .survey-item{padding:10px 8px}
+.survey-room .survey-inventory-head{border-top:1px solid var(--border)}
+#settlement-projects{flex:1;min-height:0;overflow:auto;padding:12px;background:var(--surface)}
+#settlement-projects[hidden],#settlement-bill[hidden],#settlement-back[hidden],#settlement-reimport[hidden]{display:none!important}
+.settlement-actions{display:flex;gap:10px;margin-bottom:14px}
+.settlement-actions button{flex:1;background:var(--surface-2);border:1px solid var(--border);border-radius:10px;min-height:44px;font-size:15px;color:var(--primary-dark)}
+.settlement-project{width:100%;display:grid;grid-template-columns:1fr 20px;text-align:left;gap:7px;padding:18px 14px;border:1px solid var(--border);border-radius:13px;background:var(--surface);margin-bottom:12px;color:var(--text)}
+.settlement-project strong{font-size:18px;overflow-wrap:anywhere}
+.settlement-project span{grid-row:2;font-size:13px;color:var(--text-2)}
+.settlement-project b{grid-column:2;grid-row:1/3;align-self:center;font-size:26px;color:var(--primary-dark)}
+.settlement-empty{padding:20px 12px;color:var(--text-2);font-size:14px;line-height:1.7}
+.settlement-header{gap:6px}
+#page-settlement .settlement-header h1{font-size:22px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#settlement-reimport{font-size:13px;flex-shrink:0;padding:8px 0}
+
+.survey-item input,.survey-item textarea{height:36px;min-height:36px;line-height:20px;box-sizing:border-box}
+.survey-item textarea{resize:none;overflow-y:auto}
+.survey-room-plus{display:flex;align-items:center;justify-content:center;padding:0!important}
+.survey-room-plus svg{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
