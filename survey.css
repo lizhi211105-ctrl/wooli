@@ -124,3 +124,14 @@
 .survey-extra input{min-height:42px}
 .survey-item input,.survey-item textarea{height:36px;min-height:36px}
 .survey-card-head>small{font-size:13px}
+
+.survey-batch-help{font-size:14px;line-height:1.7;color:var(--text-2);margin:0 0 16px}
+.survey-batch-original{margin-bottom:16px;border:1px solid var(--border);border-radius:8px;padding:10px 12px}
+.survey-batch-original summary{cursor:pointer;font-size:14px;color:var(--primary-dark)}
+.survey-batch-original p{font-size:14px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+.survey-review-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.survey-review-heading strong{font-size:15px}
+.survey-review-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
+.survey-review-fields .survey-field{margin-bottom:14px;min-width:0}
+.survey-review-fields textarea{margin-top:0;min-height:46px}
+.survey-review-warning{font-size:14px;line-height:1.6;color:var(--primary-dark);background:var(--surface-2);padding:10px;border-radius:6px;margin:0 0 12px}
